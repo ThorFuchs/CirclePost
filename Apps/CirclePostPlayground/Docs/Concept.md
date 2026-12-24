@@ -55,8 +55,8 @@ On 24 December 2026 all nine scenarios ran in one Linux process with the commits
 
 Things to know when building:
 
-- `ChatDevice.activate` directly after joining fails with `invalidOrigin("")`. Read `status` of the invited device first, as `WiringTests` does.
-- A message written offline is not sent again by itself.
+- `ChatDevice.activate` directly after joining fails with `invalidOrigin("")`. Read `status` of the invited device first, as `PlaygroundCircle.invite` does (ThorFuchs/CirclePost-SDK#29).
+- A message written offline is not sent again by itself, and `CircleChat` has no call for it. `PersonChat.sendAgain` uses the session below it (ThorFuchs/CirclePost-SDK#30).
 - A person whose messages expired is blocked for good and does not see a later closure of the Circle.
 - Server and people need the same clock. `MonitorModel.advanceClock` moves the server, and the `clock` closures of `ChatDevice` and `CirclePostClient` must follow.
 - `MonitorModel` carries German error texts.
