@@ -28,6 +28,7 @@ Then open <http://localhost:8000/CirclePost/>. `frame/browser-check.cjs` tries t
 - `pages/`: the text of the pages.
 - `frame/`: header, footer, colours and style. [How the other repositories use it](frame/README.md).
 - `sources.json`: the commit of the specification that the pages link to.
+- `Apps/CirclePostPlayground/`: a Mac app that runs the server and several people in one window, for trying CirclePost. A scaffold for now. [Read more](Apps/CirclePostPlayground/README.md).
 - `recordings/tour.json`: what three terminals showed when a script ran the commands of the tour. Do not edit it by hand.
 
 Licensed under the [Apache License 2.0](LICENSE).

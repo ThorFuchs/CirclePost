@@ -1,0 +1,66 @@
+# Concept
+
+## What it is for
+
+Trying CirclePost takes a server, at least two clients and separate users today. The playground puts them into one Mac app. It shows how a Circle works and what a server learns about it.
+
+Circle Monitor stays: it is for real devices that connect from outside. The playground is for showing.
+
+## The window
+
+- **Left:** Circles, people and scenarios.
+- **Middle:** the chat windows of the chosen Circle, as a grid or as tabs. Each has a switch that takes this person offline.
+- **Right:** the server, with its counters, its log and the chosen message as text and as the bytes sent.
+
+There are two to eight people. Their names are preset and can be changed. A person can be in several Circles.
+
+## What the server knows
+
+A switch changes between **Server only**, which shows what an operator would see, and **With names**, which adds what only this app knows.
+
+| Information | The server knows | The app adds |
+|---|---|---|
+| Circle | A random ID, its state, the number of members | A name such as "Band" |
+| Sender | The ID of the member in this Circle | Peter, Paul, Mary |
+| Message | Encrypted bytes, size, time and order | The text |
+| One person in two Circles | Two different IDs | That it is one person |
+| Refused request | Status and error code | One sentence that explains it |
+
+The server can see which requests belong to one Circle. It does not learn who the people are or what they write. The IDs do not link two Circles, but network addresses and times could. The app says so.
+
+## Rules of the protocol that shape the app
+
+- The members of a Circle are fixed. Another combination of people is a new Circle.
+- When one person leaves, the Circle closes for everyone.
+
+## Scenarios
+
+Each runs step by step, explains every step in one sentence and leaves the app usable afterwards.
+
+| Scenario | What it shows |
+|---|---|
+| Form a Circle | Invitation, consent and activation, with the early requests that the server refuses |
+| Chat | Text at the sender, encrypted bytes at the server, text at the others |
+| Several Circles | One person has another ID in each Circle |
+| Offline and back | Missed messages arrive. A message written offline stays "not sent" until it is sent again. |
+| Send at the same time | The server decides one order, and everyone sees it |
+| Restart the server | The chat goes on |
+| Messages expire | The clock jumps past the retention time. Somebody who was away too long learns that messages are missing. |
+| Change a key | A person gets a new key and goes on writing |
+| Leave a Circle | The Circle closes for everyone |
+
+## What was tried
+
+On 24 December 2026 all nine scenarios ran in one Linux process with the commits in `pins.json`, without a user interface and without changes to SDK or server. Forming and activating a Circle of eight took about 3.5 seconds, most of it waiting between polls.
+
+Things to know when building:
+
+- `ChatDevice.activate` directly after joining fails with `invalidOrigin("")`. Read `status` of the invited device first, as `WiringTests` does.
+- A message written offline is not sent again by itself.
+- A person whose messages expired is blocked for good and does not see a later closure of the Circle.
+- Server and people need the same clock. `MonitorModel.advanceClock` moves the server, and the `clock` closures of `ChatDevice` and `CirclePostClient` must follow.
+- `MonitorModel` carries German error texts.
+
+## Architecture
+
+`PlaygroundKit` connects two existing parts: `CircleChatKit` of the SDK for each person and `CircleMonitorKit` of the server for starting, log and counters. They talk over HTTP on `127.0.0.1`. The scenarios live in `PlaygroundKit`, so tests run them without a window.

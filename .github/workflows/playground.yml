@@ -1,0 +1,44 @@
+name: Playground
+# Builds and tests Apps/CirclePostPlayground. It publishes nothing.
+on:
+  pull_request:
+    paths: ["Apps/CirclePostPlayground/**", ".github/workflows/playground.yml"]
+  push:
+    branches: [main]
+    paths: ["Apps/CirclePostPlayground/**", ".github/workflows/playground.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playground-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: Apps/CirclePostPlayground
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: Scripts/bootstrap.sh
+      # The Rust library comes from the runner, the Swift toolchain from the image.
+      - run: docker run --rm -v "$PWD:$PWD" -w "$PWD" swift:6.4-noble swift test
+
+  macos:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: Scripts/bootstrap.sh
+      - run: swift build --product CirclePostPlayground
+      - run: swift test

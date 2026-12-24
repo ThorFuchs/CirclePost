@@ -6,3 +6,4 @@
 - Change the frame only here, run `python3 frame/frame.py --write`, then renew the copies in the other repositories.
 - Before a pull request, run `frame/frame.py`, `build.py`, `frame/check.py` and `frame/browser-check.cjs`, and look at the pages at 375 px and on a desktop, in light and dark.
 - Write English in short sentences. Do not name private projects.
+- `Apps/CirclePostPlayground` has [its own rules](Apps/CirclePostPlayground/AGENTS.md). The rules for the pages do not apply there.
