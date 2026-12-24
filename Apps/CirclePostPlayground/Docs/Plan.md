@@ -6,7 +6,7 @@ One pull request per step, in this order.
 |---|---|---|
 | 0 | Package, pinned sources, wiring test, start window | Done |
 | 1 | Core without a window | Done |
-| 2 | Chat windows and server view | Open |
+| 2 | Chat windows and server view | Done |
 | 3 | Scenarios | Open |
 | 4 | Download | Open, needs decisions of the owner |
 

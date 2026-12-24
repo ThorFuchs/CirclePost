@@ -12,6 +12,11 @@ public enum Language: String, Sendable, CaseIterable {
         }
         return .english
     }
+
+    /// The text for this language: `language("Send", de: "Senden")`.
+    public func callAsFunction(_ english: String, de german: String) -> String {
+        Phrase(english, de: german).text(self)
+    }
 }
 
 /// One sentence or label in every language of the interface. Both texts stand
