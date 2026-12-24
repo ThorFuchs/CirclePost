@@ -60,6 +60,7 @@ Things to know when building:
 - A person whose messages expired is blocked for good and does not see a later closure of the Circle.
 - Server and people need the same clock. `MonitorModel.advanceClock` moves the server, and the `clock` closures of `ChatDevice` and `CirclePostClient` must follow.
 - `MonitorModel` carries German error texts.
+- After a jump of the clock no new Circle can be formed, because the SDK checks new keys against the clock of the computer (ThorFuchs/CirclePost-SDK#32). The scenario "Messages expire" therefore runs with a server and people of its own.
 
 ## Architecture
 
