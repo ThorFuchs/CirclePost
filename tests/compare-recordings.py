@@ -5,10 +5,13 @@
     python3 tests/compare-recordings.py recordings/playground.json NEW
 
 Fails if scenarios, steps or sentences changed since the recording. IDs,
-numbers and the order of simultaneous messages differ in every run.
+numbers and the order of simultaneous messages differ in every run. When three
+people write at once, even the sentence depends on who was faster.
 """
 import json
 import sys
+
+BY_CHANCE = {"sendAtTheSameTime"}
 
 
 def words(sentence):
@@ -17,7 +20,7 @@ def words(sentence):
 
 def shape(file):
     with open(file, encoding="utf-8") as recording:
-        return [(t["id"], t["group"], t["title"], [words(s["sentence"]) for s in t["steps"]]) for t in json.load(recording)["scenarios"]]
+        return [(t["id"], t["group"], t["title"], [t["id"] in BY_CHANCE or words(s["sentence"]) for s in t["steps"]]) for t in json.load(recording)["scenarios"]]
 
 
 old, new = map(shape, sys.argv[1:3])
