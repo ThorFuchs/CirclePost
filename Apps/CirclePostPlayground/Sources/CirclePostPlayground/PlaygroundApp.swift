@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Stops the server and deletes the data first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         Task {
-            do { try await desk.playground.stop() } catch {
+            do { try await desk.stop() } catch {
                 let language = Language(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .preferred()
                 let alert = NSAlert()
                 alert.messageText = language("The data could not be deleted.", de: "Die Daten konnten nicht gelöscht werden.")
@@ -86,6 +86,19 @@ struct PlaygroundCommands: Commands {
             Button(language("Next Circle", de: "Nächster Circle")) { desk.selectNextCircle() }
                 .keyboardShortcut("]")
                 .disabled(playground.circles.count < 2)
+        }
+        CommandMenu(language("Scenario", de: "Szenario")) {
+            ForEach(Scenario.allCases) { scenario in
+                Button(scenario.title.text(language)) { desk.begin(scenario) }
+            }
+            .disabled(playground.people.isEmpty || desk.isPreparingScenario || desk.scenario?.isBusy == true)
+            Divider()
+            Button(language("Next Step", de: "Nächster Schritt")) { desk.nextStep() }
+                .keyboardShortcut(.return)
+                .disabled(desk.scenario.map { $0.isBusy || $0.isFinished } ?? true)
+            Button(language("End Scenario", de: "Szenario beenden")) { desk.endScenario() }
+                .keyboardShortcut(".", modifiers: [.command, .shift])
+                .disabled(desk.scenario.map(\.isBusy) ?? true)
         }
         CommandMenu(language("People", de: "Personen")) {
             // The number keys go to the chat windows of the chosen Circle.

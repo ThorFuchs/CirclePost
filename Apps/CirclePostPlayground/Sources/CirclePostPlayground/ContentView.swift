@@ -11,7 +11,11 @@ struct ContentView: View {
             Sidebar(desk: desk).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
         } detail: {
             HSplitView {
-                ChatArea(desk: desk, focus: $focus).frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 0) {
+                    if let scenario = desk.scenario { ScenarioBar(desk: desk, run: scenario) }
+                    ChatArea(desk: desk, focus: $focus)
+                }
+                .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
                 ServerPanel(desk: desk, focus: $focus).frame(minWidth: 430, idealWidth: 520, maxWidth: 760, maxHeight: .infinity)
             }
             .background(Color.wash)
@@ -28,6 +32,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 1040, minHeight: 600)
         .task { await desk.start() }
+        .onChange(of: language, initial: true) { desk.use(language) }
         .onChange(of: desk.focus) { _, wanted in
             guard let wanted else { return }
             focus = wanted
@@ -108,6 +113,17 @@ struct Sidebar: View {
                     .accessibilityLabel(language("Number of people", de: "Anzahl der Personen"))
                     .disabled(playground.people.isEmpty)
                 }
+            }
+            Section(language("Scenarios", de: "Szenarien")) {
+                ForEach(Scenario.allCases) { scenario in
+                    Button { desk.begin(scenario) } label: {
+                        Text(scenario.title.text(language)).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .fontWeight(desk.scenario?.scenario == scenario ? .semibold : nil)
+                    .foregroundStyle(desk.scenario?.scenario == scenario ? Color.accent : Color.ink)
+                }
+                .disabled(playground.people.isEmpty || desk.isPreparingScenario || desk.scenario?.isBusy == true)
             }
         }
         .listStyle(.sidebar)

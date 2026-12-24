@@ -12,10 +12,13 @@ public final class Playground {
     public private(set) var people: [Person] = []
     public private(set) var circles: [PlaygroundCircle] = []
 
+    /// The language of the messages and Circle names in scenarios.
+    public var language = Language.english
     /// How long everybody may take to confirm a new Circle.
     var patience = Duration.seconds(60)
     private let directory: URL
     private let handOver = HandOver()
+    private let clock = SharedClock()
     private var port: UInt16?
     private var nextCircle = 1
 
@@ -29,6 +32,11 @@ public final class Playground {
     }
 
     public func start(people count: Int = 4) async throws {
+        try await startServer()
+        try await setPeople(count: count)
+    }
+
+    private func startServer() async throws {
         await server.start()
         guard let session = server.phase.session else {
             if case let .failed(reason) = server.phase { throw PlaygroundError.serverDidNotStart(reason) }
@@ -38,7 +46,21 @@ public final class Playground {
             throw PlaygroundError.serverDidNotStart(session.listen)
         }
         self.port = port
-        try await setPeople(count: count)
+    }
+
+    /// Another playground with its own server and empty data, for people of
+    /// the same names.
+    func startedTwin() async throws -> Playground {
+        let twin = Playground()
+        twin.language = language
+        do {
+            try await twin.startServer()
+            for person in people { try await twin.addPerson(name: person.name) }
+        } catch {
+            try? await twin.stop()
+            throw error
+        }
+        return twin
     }
 
     /// Stops the server and deletes all data.
@@ -54,7 +76,6 @@ public final class Playground {
     /// Adds people with preset names or takes the last ones away. Somebody who
     /// is in a Circle stays, because the members of a Circle are fixed.
     public func setPeople(count: Int) async throws {
-        guard let port else { throw PlaygroundError.serverDidNotStart("\(server.phase)") }
         let count = Roster.clamp(count)
         while people.count > count {
             let last = people[people.count - 1]
@@ -64,14 +85,18 @@ public final class Playground {
             people.removeLast()
         }
         while people.count < count {
-            guard let transport = URLSessionTransport(loopbackPort: port) else { throw PlaygroundError.serverDidNotStart("port \(port)") }
-            let id = people.count
-            let name = Roster.freeName(preferred: id, taken: people.map(\.name))
-            let person = try Person(id: id, name: name, directory: directory.appendingPathComponent("person-\(UUID().uuidString)"),
-                                    network: PersonNetwork(server: transport))
-            await handOver.connect(person)
-            people.append(person)
+            try await addPerson(name: Roster.freeName(preferred: people.count, taken: people.map(\.name)))
         }
+    }
+
+    private func addPerson(name: String) async throws {
+        guard let port, let transport = URLSessionTransport(loopbackPort: port) else {
+            throw PlaygroundError.serverDidNotStart("\(server.phase)")
+        }
+        let person = try Person(id: people.count, name: name, directory: directory.appendingPathComponent("person-\(UUID().uuidString)"),
+                                network: PersonNetwork(server: transport), clock: clock)
+        await handOver.connect(person)
+        people.append(person)
     }
 
     /// Changes the name everywhere in the app. A Circle that exists already
@@ -100,39 +125,62 @@ public final class Playground {
     /// people may have any number of Circles.
     @discardableResult
     public func formCircle(name: String? = nil, members: [Person]) async throws -> PlaygroundCircle {
+        let circle = try await startCircle(name: name, members: members)
+        for member in members.dropFirst() { try await invite(member, to: circle) }
+        try await finalize(circle)
+        try await activate(circle)
+        return circle
+    }
+
+    // The steps of `formCircle`, for the scenarios.
+
+    func startCircle(name: String?, members: [Person]) async throws -> PlaygroundCircle {
         guard Roster.sizes.contains(members.count), Set(members.map(\.id)).count == members.count else { throw PlaygroundError.circleSize }
         let offline = members.filter { !$0.isOnline }
         guard offline.isEmpty else { throw PlaygroundError.offline(offline.map(\.name)) }
+        guard clockOffset == 0 else { throw PlaygroundError.clockIsAhead }
         guard let origin = server.phase.session?.origin else { throw PlaygroundError.serverDidNotStart("\(server.phase)") }
         let circle = PlaygroundCircle(id: nextCircle, name: try name.map(Roster.checked) ?? freeCircleName(members), members: members)
         nextCircle += 1
         circles.append(circle)
-        do {
-            try await handOver.turn.run {
-                do {
-                    try await circle.create(origin: origin)
-                    for member in members.dropFirst() { try await circle.invite(member, over: handOver) }
-                    try await circle.finalize(over: handOver)
-                } catch {
-                    handOver.clear()
-                    throw error
-                }
-            }
-        } catch {
-            // The server has never heard of it, so nothing is left to show.
-            circles.removeAll { $0 === circle }
-            throw error
-        }
+        try await handingOver(circle) { try await circle.create(origin: origin) }
+        return circle
+    }
+
+    func invite(_ person: Person, to circle: PlaygroundCircle) async throws {
+        try await handingOver(circle) { try await circle.invite(person, over: self.handOver) }
+    }
+
+    func finalize(_ circle: PlaygroundCircle) async throws {
+        try await handingOver(circle) { try await circle.finalize(over: self.handOver) }
+    }
+
+    func activate(_ circle: PlaygroundCircle) async throws {
         try await circle.activate(within: patience)
         await refresh(circle.chats)
-        return circle
+    }
+
+    /// One hand-over at a time. If it fails, the Circle goes away: the server
+    /// has never heard of it, so nothing is left to show.
+    private func handingOver(_ circle: PlaygroundCircle, _ work: @MainActor () async throws -> Void) async throws {
+        try await handOver.turn.run {
+            do { try await work() } catch {
+                handOver.clear()
+                forget(circle)
+                throw error
+            }
+        }
+    }
+
+    /// Takes away a Circle that the server has never heard of.
+    func forget(_ circle: PlaygroundCircle) {
+        if circle.stage == .inviting { circles.removeAll { $0 === circle } }
     }
 
     /// Goes on with a Circle whose activation was interrupted.
     public func resumeForming(_ circle: PlaygroundCircle) async throws {
         guard case .interrupted = circle.stage else { return }
-        try await circle.activate(within: patience)
-        await refresh(circle.chats)
+        try await activate(circle)
     }
 
     public func rename(_ circle: PlaygroundCircle, to name: String) throws { circle.name = try Roster.checked(name) }
@@ -161,6 +209,46 @@ public final class Playground {
         guard let chat = circle.chat(of: person) else { throw PlaygroundError.circleNotActive }
         await chat.sendAgain(messageID)
         await refreshOthers(of: person, in: circle)
+    }
+
+    public func changeKey(of person: Person, in circle: PlaygroundCircle) async throws {
+        guard let chat = circle.chat(of: person) else { throw PlaygroundError.circleNotActive }
+        await chat.changeKey()
+    }
+
+    /// `person` leaves, and everybody who is online learns that the Circle is
+    /// closed.
+    public func leave(_ circle: PlaygroundCircle, as person: Person) async throws {
+        guard let chat = circle.chat(of: person) else { throw PlaygroundError.circleNotActive }
+        await chat.leave()
+        await refreshOthers(of: person, in: circle)
+    }
+
+    // MARK: Server and clock
+
+    /// Closes and opens the database of the server, as when it starts again.
+    public func restartServer() async throws {
+        server.lastError = nil
+        await server.restartStore()
+        if let error = server.lastError { throw PlaygroundError.serverFailed(error) }
+    }
+
+    /// How far the clock of the playground is ahead, in seconds.
+    public var clockOffset: Int64 { server.clockOffset }
+
+    /// Moves the server and all people forward together. There is no way back,
+    /// and no new Circle after it (`PlaygroundError.clockIsAhead`).
+    public func advanceClock(by seconds: Int64) async throws {
+        server.lastError = nil
+        await server.advanceClock(by: seconds)
+        if let error = server.lastError { throw PlaygroundError.serverFailed(error) }
+        clock.set(offset: server.clockOffset)
+    }
+
+    /// How long the server keeps a message, in seconds. `person` asks it.
+    func retention(askedBy person: Person) async throws -> Int64 {
+        guard let origin = server.phase.session?.origin else { throw PlaygroundError.serverDidNotStart("\(server.phase)") }
+        return Int64(try await person.capabilities(of: origin).pinnedOffer.retentionSeconds)
     }
 
     private func refreshOthers(of person: Person, in circle: PlaygroundCircle) async {

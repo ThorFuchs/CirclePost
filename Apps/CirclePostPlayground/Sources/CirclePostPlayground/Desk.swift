@@ -20,7 +20,15 @@ final class Desk {
         case message(circleID: String, sequence: UInt64)
     }
 
-    let playground = Playground()
+    /// The playground of the person at the screen.
+    private let own = Playground()
+    private(set) var scenario: ScenarioRun?
+    private(set) var isPreparingScenario = false
+    /// The Circle to go back to after a scenario with its own server.
+    private var circleBefore: PlaygroundCircle.ID?
+
+    /// The one that the window shows.
+    var playground: Playground { scenario?.playground ?? own }
     var layout = Layout.grid
     var showsNames = true
     var circleID: PlaygroundCircle.ID?
@@ -50,7 +58,54 @@ final class Desk {
     }
 
     func start() async {
-        do { try await playground.start() } catch { alert = .explaining(error) }
+        do { try await own.start() } catch { alert = .explaining(error) }
+    }
+
+    /// Stops the server and deletes all data.
+    func stop() async throws {
+        try await scenario?.end()
+        try await own.stop()
+    }
+
+    func use(_ language: Language) {
+        own.language = language
+        scenario?.playground.language = language
+    }
+
+    // MARK: Scenarios
+
+    func begin(_ scenario: Scenario) {
+        guard !isPreparingScenario, self.scenario?.isBusy != true else { return }
+        isPreparingScenario = true
+        run {
+            defer { self.isPreparingScenario = false }
+            try await self.endRunningScenario()
+            let next = try await self.own.prepare(scenario)
+            self.circleBefore = self.circleID
+            self.scenario = next
+            if scenario.needsOwnServer { (self.circleID, self.followed) = (nil, nil) }
+            await self.step(next)
+        }
+    }
+
+    func nextStep() {
+        guard let scenario else { return }
+        Task { await step(scenario) }
+    }
+
+    func endScenario() { run { try await self.endRunningScenario() } }
+
+    private func step(_ scenario: ScenarioRun) async {
+        await scenario.next()
+        if let circle = scenario.circle { circleID = circle.id }
+        if let message = scenario.message { followed = .message(circleID: message.circleID, sequence: message.sequence) }
+    }
+
+    private func endRunningScenario() async throws {
+        guard let scenario else { return }
+        self.scenario = nil
+        if scenario.scenario.needsOwnServer { (circleID, followed) = (circleBefore, nil) }
+        try await scenario.end()
     }
 
     func setPeople(_ count: Int) { run { try await self.playground.setPeople(count: count) } }
