@@ -196,6 +196,8 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 .guide .panel { margin: 16px 0; }
 .guide .facts-table { margin-top: 8px; }
 .guide li { margin: 6px 0; }
+.guide.single { grid-template-columns: minmax(0, 1fr); }
+.guide.single article { grid-column: 1; }
 .contents { font-size: 15px; padding: 4px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .contents ul { padding-left: 18px; }
 .side { grid-column: 1; grid-row: 1; position: sticky; top: 84px; align-self: start; font-size: 15px; }

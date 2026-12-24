@@ -77,6 +77,14 @@ class Guides(unittest.TestCase):
         result = self.tool("check.py", self.site, "/CirclePost-Server/")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_one_page(self):
+        config = {k: v for k, v in CONFIG.items() if k != "groups"} | {"single": "second.md"}
+        (self.root / "site.json").write_text(json.dumps(config))
+        self.assertEqual(self.tool("guides.py", "site.json", "--out", self.site).returncode, 0)
+        self.assertIn("<h1>Second</h1>", (self.site / "index.html").read_text())
+        self.assertFalse((self.site / "guides").exists())
+        self.assertEqual(self.tool("check.py", self.site, "/CirclePost-Server/").returncode, 0)
+
     def fails(self, text, message):
         self.write(text)
         result = self.tool("run-guides.py", "first.md")

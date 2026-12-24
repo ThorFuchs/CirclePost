@@ -7,7 +7,8 @@
 docs/site.json names the pages; the guides stay readable on GitHub. Links
 between guides become links between pages, and links to other files lead to the
 repository at the commit that is built. runs.json comes from run-guides.py and
-says on which platform the commands of a guide ran. Needs markdown-it-py, as
+says on which platform the commands of a guide ran. With "single" in place of
+"groups", the site is that one page. Needs markdown-it-py, as
 pinned in requirements.txt.
 """
 import argparse
@@ -55,8 +56,11 @@ class Site:
         self.commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
         self.part = config["part"]
         self.repository = frame.BY_ID[self.part]["repository"]
-        self.groups = [(g["title"], [Guide(root, p) for p in g["pages"]]) for g in config["groups"]]
-        self.by_path = {g.path: g for _, guides in self.groups for g in guides}
+        self.single = Guide(root, config["single"]) if "single" in config else None
+        if self.single:
+            self.single.address = ""
+        self.groups = [] if self.single else [(g["title"], [Guide(root, p) for p in g["pages"]]) for g in config["groups"]]
+        self.by_path = {g.path: g for _, guides in self.groups for g in guides} or {self.single.path: self.single}
         if runs:
             assert runs["commit"] == self.commit, "runs.json belongs to another commit"
 
@@ -85,7 +89,9 @@ class Site:
             nonlocal panels
             token = tokens[i]
             panels += 1
-            label = LABELS.get(token.info, token.info or "File")
+            if not token.info:
+                return f'<div class="panel"><pre tabindex="0" aria-label="Diagram"><code>{H(token.content.rstrip())}</code></pre></div>\n'
+            label = LABELS.get(token.info, token.info)
             copy = (f'<button class="copy" type="button" data-copy="code-{panels}" hidden aria-label="Copy these commands">Copy</button>' if token.info == "bash" else "")
             return (f'<div class="panel"><header><span>{H(label)}</span>{copy}</header>'
                     f'<pre tabindex="0" aria-label="{H(label)}" id="code-{panels}"><code>{H(token.content.rstrip())}</code></pre></div>\n')
@@ -177,20 +183,21 @@ class Site:
     def build(self):
         config, base = self.config, self.config["base"]
         self.out.mkdir(parents=True)
-        (self.out / "index.html").write_text(self.page(config["title"], config["lead"], "./", self.start()), encoding="utf-8")
+        if not self.single:
+            (self.out / "index.html").write_text(self.page(config["title"], config["lead"], "./", self.start()), encoding="utf-8")
         for guide in self.by_path.values():
-            up = "../../"
+            up = "./" if self.single else "../../"
             body, sections = self.render(guide, up)
             contents = "".join(f'<li><a href="#{H(a)}">{H(t)}</a></li>' for a, t in sections)
             contents = f'<nav class="contents" aria-label="On this page"><ul>{contents}</ul></nav>' if len(sections) > 2 else ""
             # The contents stand below the title and its first paragraph.
             split = body.index("</p>") + 4
             target = self.out / guide.address / "index.html"
-            target.parent.mkdir(parents=True)
-            target.write_text(self.page(f'{guide.title} · {config["title"]}', guide.description, up,
-                                        f'<div class="wrap guide"><article>{body[:split]}{contents}{body[split:]}{self.note(guide)}'
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(self.page(guide.title if self.single else f'{guide.title} · {config["title"]}', guide.description, up,
+                                        f'<div class="wrap guide{" single" if self.single else ""}"><article>{body[:split]}{contents}{body[split:]}{self.note(guide)}'
                                         f'<p class="note"><a href="{H(self.repository)}/blob/{self.commit}/{H(guide.path)}">Source of this page</a></p></article>'
-                                        f'<nav class="side" aria-label="Pages">{self.navigation(guide, up)}</nav></div>'), encoding="utf-8")
+                                        + ("" if self.single else f'<nav class="side" aria-label="Pages">{self.navigation(guide, up)}</nav>') + "</div>"), encoding="utf-8")
         # GitHub Pages shows this page at any depth, so its addresses are absolute.
         (self.out / "404.html").write_text(self.page("Page not found", "Page not found", base,
                                                      f'<div class="wrap page"><h1>Page not found</h1><div class="actions"><a class="button primary" href="{base}">Start page</a></div></div>'), encoding="utf-8")
@@ -199,7 +206,7 @@ class Site:
         (self.out / "build-info.json").write_text(json.dumps({"part": self.part, "edition": config["edition"], "commit": self.commit,
                                                               "platforms": [self.runs["platform"]] if self.runs else [], "open": config["openShort"]}, indent=2) + "\n", encoding="utf-8")
         (self.out / ".nojekyll").touch()
-        print(f"built {len(self.by_path) + 2} pages in {self.out}")
+        print(f"built {len(self.by_path) + (1 if self.single else 2)} pages in {self.out}")
 
 
 def main():
