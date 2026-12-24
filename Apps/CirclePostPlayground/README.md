@@ -6,9 +6,10 @@ A Mac app to try CirclePost without installing anything else. One window runs th
 
 Development preview for local use. It makes no conformance or security claim.
 
-![Design draft: four chat windows in a grid, the server log with names on the right](Docs/images/design-draft.png)
-
-The picture is a design draft with made-up data, not the app.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Docs/images/window-dark.webp">
+  <img src="Docs/images/window-light.webp" alt="The app: four chat windows in a grid, one person offline, and on the right the server log with names and one message as text and as bytes">
+</picture>
 
 ## Build
 
