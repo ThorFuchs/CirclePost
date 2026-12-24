@@ -2,7 +2,9 @@
 # Fetches the SDK and the server at the commits in pins.json into Dependencies/
 # and builds the Rust core of the SDK as a static library for this computer.
 # Run it once, and again after a change of pins.json. Linux and macOS.
-# Needs git, python3 and a Rust toolchain. CARGO_TARGET_DIR may point anywhere.
+# Needs git, python3 and a Rust toolchain. A toolchain of rustup goes first: the
+# standard library of Homebrew's Rust is built for the macOS it runs on, and the
+# app would then not start on an older one. CARGO_TARGET_DIR may point anywhere.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,6 +31,11 @@ fetch CirclePost-Server
 
 rust="$deps/CirclePost-SDK/rust"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$rust/target}"
+rustup="$(command -v rustup || echo "$HOME/.cargo/bin/rustup")"
+if [ -x "$rustup" ] && cargo_path="$("$rustup" which cargo 2>/dev/null)"; then
+  PATH="$(dirname "$cargo_path"):$PATH"
+fi
+echo "cargo: $(command -v cargo)"
 # The minimum of Package.swift.
 export MACOSX_DEPLOYMENT_TARGET=15.0
 cargo build --locked --release --lib --manifest-path "$rust/circlepost-ffi/Cargo.toml"

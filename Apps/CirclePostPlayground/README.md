@@ -2,7 +2,7 @@
 
 A Mac app to try CirclePost without installing anything else. One window runs the local server and two to eight people with their own keys and databases. You form Circles, write in several chat windows and see next to them what the server receives.
 
-**Status: core.** `PlaygroundKit` forms Circles, sends and fetches, and gives names to the IDs in the server log. The window shows only the server and the people so far; chats and scenarios are not built yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
+**Status: chat windows and server view.** You can form Circles, chat as each person and follow a message into the server log. The guided scenarios are not built yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
 
 Development preview for local use. It makes no conformance or security claim.
 
@@ -20,6 +20,8 @@ Scripts/bootstrap.sh
 swift test
 swift run CirclePostPlayground
 ```
+
+`Scripts/build-app.sh` builds a double-clickable app into `build/`. It is signed for this Mac only and not for passing on.
 
 `bootstrap.sh` fetches CirclePost-SDK and CirclePost-Server at the commits in [pins.json](pins.json) and builds the Rust core of the SDK. Run it again after changing a commit. On an exFAT volume add `--scratch-path` on the system volume to the `swift` commands.
 

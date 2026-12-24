@@ -75,7 +75,11 @@ struct PlaygroundTests {
             // Each stored append leads back to the text and to the bytes.
             let stored = log.filter { $0.entry.event.operation == "append" && $0.entry.event.status == 201 }
             #expect(stored.count == size)
+            let counters = playground.counters
+            #expect(counters.circles == 1 && counters.stored == size && counters.requests == log.count)
+            #expect(counters.bytes == stored.compactMap(\.payloadBytes).reduce(0, +))
             for (line, person) in zip(stored.reversed(), playground.people) {
+                #expect(playground.line(storing: try #require(line.sequence), in: try #require(circle.circleID))?.id == line.id)
                 let trace = try #require(playground.trace(line))
                 #expect(trace.sender === person)
                 #expect(trace.text == "Hello from \(person.name)")

@@ -26,6 +26,17 @@ public struct LogLine: Identifiable {
     public let circle: Named<PlaygroundCircle>
     public let person: Named<Person>
     public var id: Int { entry.id }
+
+    public var time: Date { Date(timeIntervalSince1970: TimeInterval(entry.event.time)) }
+    public var operation: Phrase { .operation(entry.event.operation) }
+    public var status: Int { entry.event.status }
+    public var isRefused: Bool { entry.isDenied }
+    /// The place of a message in the log of its Circle.
+    public var sequence: UInt64? { entry.event.sequence }
+    public var payloadBytes: Int? { entry.event.payloadBytes }
+    /// The error code of the protocol.
+    public var code: String? { entry.event.problemCode }
+    public var explanation: Phrase { .outcome(status: status, code: code, operation: entry.event.operation) }
 }
 
 /// One stored message from both sides.
@@ -57,7 +68,7 @@ extension Playground {
 
     /// Follows a stored append in the log back to its sender.
     public func trace(_ line: LogLine) -> MessageTrace? {
-        guard line.entry.event.operation == "append", let sequence = line.entry.event.sequence,
+        guard line.entry.event.operation == "append", let sequence = line.sequence,
               let circle = line.circle.known, let person = line.person.known,
               let sent = person.network.appends.last(where: { $0.circleID == circle.circleID && $0.sequence == sequence }),
               let message = circle.chat(of: person)?.messages.first(where: { $0.own && $0.sequence == sequence })
