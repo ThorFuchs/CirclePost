@@ -34,6 +34,19 @@ struct ContentView: View {
         } message: {
             Text(desk.alert?.text(language) ?? "")
         }
+        .confirmationDialog(leavingTitle, isPresented: Binding(get: { desk.leaving != nil }, set: { if !$0 { desk.leaving = nil } }),
+                            presenting: desk.leaving) { leaving in
+            Button(language("Leave Circle", de: "Circle verlassen"), role: .destructive) { desk.leave(leaving) }
+        } message: { _ in
+            Text(language("This closes the Circle for everybody and cannot be undone. The messages stay readable.",
+                          de: "Das schließt den Circle für alle und lässt sich nicht rückgängig machen. Die Nachrichten bleiben lesbar."))
+        }
+        .confirmationDialog(language("Start over?", de: "Von vorn beginnen?"), isPresented: $desk.asksToStartOver) {
+            Button(language("Delete and Start Over", de: "Löschen und neu beginnen"), role: .destructive) { desk.startOver() }
+        } message: {
+            Text(language("This deletes all people, Circles and messages of this window and starts a new server.",
+                          de: "Das löscht alle Personen, Circles und Nachrichten dieses Fensters und startet einen neuen Server."))
+        }
         .frame(minWidth: 1120, minHeight: 600)
         .task { await desk.start() }
         .onChange(of: language, initial: true) { desk.use(language) }
@@ -46,6 +59,11 @@ struct ContentView: View {
             // A new Circle comes to the front; one that failed goes away.
             if after.count > before.count || !after.contains(where: { $0 == desk.circleID }) { desk.circleID = after.last }
         }
+    }
+
+    private var leavingTitle: String {
+        let (person, circle) = (desk.leaving?.person.name ?? "", desk.leaving?.circle.name ?? "")
+        return language("Leave “\(circle)” as \(person)?", de: "„\(circle)“ als \(person) verlassen?")
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -67,6 +85,11 @@ struct ContentView: View {
     private var footer: some View {
         HStack {
             Text(serverState)
+            if desk.playground.clockOffset > 0 {
+                let days = desk.playground.clockOffset / 86_400
+                Label(language("Clock is \(days) days ahead", de: "Uhr geht \(days) Tage vor"), systemImage: "clock.badge.exclamationmark")
+                    .foregroundStyle(Color.fail)
+            }
             Spacer()
             Text(language("Development preview. For local use, without any claim of conformance or security.",
                           de: "Entwicklungsvorschau. Für lokale Nutzung, ohne Aussage zu Konformität oder Sicherheit."))
@@ -119,19 +142,39 @@ struct Sidebar: View {
                     .disabled(playground.people.isEmpty)
                 }
             }
-            Section(language("Scenarios", de: "Szenarien")) {
-                ForEach(Scenario.allCases) { scenario in
-                    Button { desk.begin(scenario) } label: {
-                        Text(scenario.title.text(language)).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .fontWeight(desk.scenario?.scenario == scenario ? .semibold : nil)
-                    .foregroundStyle(desk.scenario?.scenario == scenario ? Color.accent : Color.ink)
+            ForEach(Scenario.Group.allCases) { group in
+                Section(group.title.text(language)) {
+                    ForEach(group.scenarios) { ScenarioRow(desk: desk, scenario: $0) }
                 }
-                .disabled(playground.people.isEmpty || desk.isPreparingScenario || desk.scenario?.isBusy == true)
             }
+            .disabled(playground.people.isEmpty || !desk.canStartOver)
         }
         .listStyle(.sidebar)
+    }
+}
+
+private struct ScenarioRow: View {
+    let desk: Desk
+    let scenario: Scenario
+    @Environment(\.language) private var language
+
+    var body: some View {
+        let isRunning = desk.scenario?.scenario == scenario
+        Button { desk.begin(scenario) } label: {
+            HStack {
+                Text(scenario.title.text(language)).lineLimit(1)
+                Spacer()
+                if desk.finished.contains(scenario) {
+                    Image(systemName: "checkmark").font(.callout).foregroundStyle(Color.good)
+                        .accessibilityLabel(language("done", de: "erledigt"))
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .fontWeight(isRunning ? .semibold : nil)
+        .foregroundStyle(isRunning ? Color.accent : Color.ink)
+        .selectionDisabled()
     }
 }
 
@@ -149,6 +192,8 @@ private struct CircleRow: View {
             switch circle.stage {
             case .inviting, .activating: ProgressView().controlSize(.small)
             case .interrupted: Image(systemName: "exclamationmark.triangle").inRow(.fail)
+            case .active where circle.isClosed:
+                Image(systemName: "lock.fill").inRow(.muted).accessibilityLabel(language("closed", de: "geschlossen"))
             case .active: Text("\(circle.members.count)").inRow(.muted).monospacedDigit()
             }
         }

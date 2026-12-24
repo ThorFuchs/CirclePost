@@ -58,7 +58,8 @@ public final class PersonNetwork: CirclePostTransport {
         }
     }
 
-    /// Tests only: the server gets the next append, the sender no answer.
+    /// The connection breaks after the next append has left: the server gets
+    /// it, the sender no answer.
     func dropNextAppendAnswer() { state.withLock { $0.dropsNextAppendAnswer = true } }
 
     private func loseAnswer() -> Bool {

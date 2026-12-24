@@ -2,7 +2,7 @@
 
 A Mac app to try CirclePost without installing anything else. One window runs the local server and two to eight people with their own keys and databases. You form Circles, write in several chat windows and see next to them what the server receives.
 
-**Status: usable from source.** You can form Circles, chat as each person, follow a message into the server log and run nine guided scenarios. A download does not exist yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
+**Status: usable from source.** You can form Circles, chat as each person, follow a message into the server log and run eleven guided scenarios. A download does not exist yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
 
 Development preview for local use. It makes no conformance or security claim.
 

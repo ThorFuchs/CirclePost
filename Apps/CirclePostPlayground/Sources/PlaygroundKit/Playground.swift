@@ -18,6 +18,8 @@ public final class Playground {
     var patience = Duration.seconds(60)
     private let directory: URL
     private let handOver = HandOver()
+    /// One change of the number of people at a time.
+    private let counting = Turn()
     private let clock = SharedClock()
     private var port: UInt16?
     private var nextCircle = 1
@@ -77,15 +79,17 @@ public final class Playground {
     /// is in a Circle stays, because the members of a Circle are fixed.
     public func setPeople(count: Int) async throws {
         let count = Roster.clamp(count)
-        while people.count > count {
-            let last = people[people.count - 1]
-            if let circle = circles.first(where: { $0.members.contains { $0 === last } }) {
-                throw PlaygroundError.stillInCircle(person: last.name, circle: circle.name)
+        try await counting.run {
+            while people.count > count {
+                let last = people[people.count - 1]
+                if let circle = circles.first(where: { $0.members.contains { $0 === last } }) {
+                    throw PlaygroundError.stillInCircle(person: last.name, circle: circle.name)
+                }
+                people.removeLast()
             }
-            people.removeLast()
-        }
-        while people.count < count {
-            try await addPerson(name: Roster.freeName(preferred: people.count, taken: people.map(\.name)))
+            while people.count < count {
+                try await addPerson(name: Roster.freeName(preferred: people.count, taken: people.map(\.name)))
+            }
         }
     }
 
@@ -140,7 +144,7 @@ public final class Playground {
         guard offline.isEmpty else { throw PlaygroundError.offline(offline.map(\.name)) }
         guard clockOffset == 0 else { throw PlaygroundError.clockIsAhead }
         guard let origin = server.phase.session?.origin else { throw PlaygroundError.serverDidNotStart("\(server.phase)") }
-        let circle = PlaygroundCircle(id: nextCircle, name: try name.map(Roster.checked) ?? freeCircleName(members), members: members)
+        let circle = PlaygroundCircle(id: nextCircle, name: freeCircleName(try name.map(Roster.checked) ?? members.map(\.name).joined(separator: ", ")), members: members)
         nextCircle += 1
         circles.append(circle)
         try await handingOver(circle) { try await circle.create(origin: origin) }
@@ -185,8 +189,8 @@ public final class Playground {
 
     public func rename(_ circle: PlaygroundCircle, to name: String) throws { circle.name = try Roster.checked(name) }
 
-    private func freeCircleName(_ members: [Person]) -> String {
-        let base = members.map(\.name).joined(separator: ", ")
+    /// `base`, with a number if a Circle has this name already.
+    private func freeCircleName(_ base: String) -> String {
         var name = base
         var number = 2
         while circles.contains(where: { $0.name == name }) {
@@ -198,11 +202,14 @@ public final class Playground {
 
     // MARK: Messages
 
-    /// Sends as `person`; then everybody who is online fetches.
-    public func send(_ text: String, as person: Person, in circle: PlaygroundCircle) async throws {
+    /// Sends as `person`; then everybody who is online fetches. Returns whether
+    /// the chat has the message now, sent or not.
+    @discardableResult
+    public func send(_ text: String, as person: Person, in circle: PlaygroundCircle) async throws -> Bool {
         guard let chat = circle.chat(of: person) else { throw PlaygroundError.circleNotActive }
-        await chat.send(text)
+        let isKept = await chat.send(text)
         await refreshOthers(of: person, in: circle)
+        return isKept
     }
 
     public func sendAgain(_ messageID: String, as person: Person, in circle: PlaygroundCircle) async throws {
@@ -224,7 +231,33 @@ public final class Playground {
         await refreshOthers(of: person, in: circle)
     }
 
+    /// Everybody in the Circle who is online fetches.
+    func refresh(_ circle: PlaygroundCircle) async { await refresh(circle.chats.filter(\.person.isOnline)) }
+
     // MARK: Server and clock
+
+    /// Everything that the server has written to its files.
+    func serverFiles() throws -> Data {
+        guard let path = server.settings.directory else { return Data() }
+        return try FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: path), includingPropertiesForKeys: nil)
+            .reduce(into: Data()) { $0 += try Data(contentsOf: $1) }
+    }
+
+    /// Asks for the messages of a Circle with this member ID and key, as any
+    /// program on this computer could. Returns how the server refused it, or
+    /// `nil` if it answered.
+    func refusal(of circleID: String, askedAs memberID: String, with key: AuthorizationKey) async throws -> Refusal? {
+        guard let port, let transport = URLSessionTransport(loopbackPort: port), let origin = server.phase.session?.origin else {
+            throw PlaygroundError.serverDidNotStart("\(server.phase)")
+        }
+        let client = CirclePostClient(origin: try DeliveryOrigin(origin), transport: transport, clock: { [clock] in clock.now })
+        do {
+            _ = try await client.fetch(try CircleID(circleID), after: 0, as: MemberCredential(memberID: try MemberID(memberID), key: key))
+            return nil
+        } catch let CirclePostError.problem(problem, _) {
+            return Refusal(status: problem.status, code: problem.code)
+        }
+    }
 
     /// Closes and opens the database of the server, as when it starts again.
     public func restartServer() async throws {
@@ -261,4 +294,10 @@ public final class Playground {
             for chat in chats { group.addTask { await chat.refresh() } }
         }
     }
+}
+
+/// What a refused request learns from the server.
+struct Refusal: Equatable, Sendable {
+    let status: Int
+    let code: String
 }

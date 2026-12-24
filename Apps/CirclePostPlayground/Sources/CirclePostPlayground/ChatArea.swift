@@ -28,14 +28,25 @@ struct ChatArea: View {
                 case .tabs: tabs(circle)
                 }
             }
+        } else if case .failed = desk.playground.server.phase {
+            ContentUnavailableView {
+                Label(language("The server did not start", de: "Der Server ist nicht gestartet"), systemImage: "exclamationmark.triangle")
+            } actions: {
+                Button(language("Try Again", de: "Erneut versuchen")) { desk.startOver() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!desk.canStartOver)
+            }
         } else {
             ContentUnavailableView {
                 Label(language("No Circle yet", de: "Noch kein Circle"), systemImage: "circle.hexagongrid")
             } description: {
                 Text(language("A Circle is a closed chat of two to eight people.", de: "Ein Circle ist ein geschlossener Chat für zwei bis acht Personen."))
             } actions: {
-                Button(language("New Circle", de: "Neuer Circle")) { desk.isChoosingMembers = true }
+                // Somebody who opens the app for the first time starts here.
+                Button(language("Show Me How It Works", de: "Zeig mir, wie es geht")) { desk.begin(.formCircle) }
                     .buttonStyle(.borderedProminent)
+                    .disabled(desk.playground.people.isEmpty || !desk.canStartOver)
+                Button(language("New Circle", de: "Neuer Circle")) { desk.isChoosingMembers = true }
                     .disabled(desk.playground.people.isEmpty)
             }
         }
@@ -91,6 +102,7 @@ struct ChatWindow: View {
     private var person: Person { chat.person }
     private var draftKey: Desk.DraftKey { .init(circleID: chat.circleID, personID: person.id) }
     private var draft: String { desk.drafts[draftKey] ?? "" }
+    private var canSend: Bool { chat.canWrite && !draft.allSatisfy(\.isWhitespace) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -117,17 +129,31 @@ struct ChatWindow: View {
             }
             .toggleStyle(.switch)
             .controlSize(.mini)
+            .fixedSize()
+            Menu {
+                Button(language("New Key", de: "Neuer Schlüssel")) { desk.changeKey(of: person, in: circle) }
+                Button(language("Leave Circle…", de: "Circle verlassen …")) { desk.leaving = .init(person: person, circle: circle) }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .disabled(!chat.canWrite)
+            .accessibilityLabel(language("More for \(person.name)", de: "Mehr für \(person.name)"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
     }
 
     private var messages: some View {
-        ScrollViewReader { place in
+        // Once for all bubbles, because it searches the log.
+        let followed = desk.followedLine
+        return ScrollViewReader { place in
             ScrollView {
                 VStack(spacing: 8) {
                     ForEach(chat.lines) { line in
-                        Bubble(line: line, sender: line.sender.flatMap(circle.person(memberID:)), isFollowed: isFollowed(line)) {
+                        Bubble(line: line, sender: line.sender.flatMap(circle.person(memberID:)), isFollowed: isFollowed(line, followed)) {
                             if let sequence = line.sequence { desk.followed = .message(circleID: chat.circleID, sequence: sequence) }
                         } sendAgain: {
                             desk.sendAgain(line, as: person, in: circle)
@@ -161,8 +187,8 @@ struct ChatWindow: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .font(.title2)
-                    .foregroundStyle(draft.isEmpty || !chat.canWrite ? Color.muted.opacity(0.5) : Color.accent)
-                    .disabled(draft.isEmpty)
+                    .foregroundStyle(canSend ? Color.accent : Color.muted.opacity(0.5))
+                    .disabled(!canSend)
             }
             .disabled(!chat.canWrite)
         }
@@ -170,13 +196,13 @@ struct ChatWindow: View {
     }
 
     private func send() {
-        guard !draft.isEmpty else { return }
+        guard canSend else { return }
         desk.send(draft, as: person, in: circle)
         desk.drafts[draftKey] = nil
     }
 
-    private func isFollowed(_ line: ChatLine) -> Bool {
-        guard let followed = desk.followedLine, let sequence = line.sequence else { return false }
+    private func isFollowed(_ line: ChatLine, _ followed: LogLine?) -> Bool {
+        guard let followed, let sequence = line.sequence else { return false }
         return followed.sequence == sequence && followed.circle.known === circle
     }
 }

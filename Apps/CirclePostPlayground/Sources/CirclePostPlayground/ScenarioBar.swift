@@ -10,9 +10,9 @@ struct ScenarioBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(run.scenario.title.text(language)).font(.headline)
+                Text(run.scenario.title.text(language)).font(.headline).lineLimit(1)
                 Text(language("Step \(run.done) of \(run.count)", de: "Schritt \(run.done) von \(run.count)"))
-                    .font(.callout).foregroundStyle(Color.muted).monospacedDigit()
+                    .font(.callout).foregroundStyle(Color.muted).monospacedDigit().fixedSize()
                 Spacer()
                 if run.isBusy { ProgressView().controlSize(.small) }
                 if !run.isFinished {
@@ -23,7 +23,13 @@ struct ScenarioBar: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(run.isBusy)
                 } else {
-                    Button(language("Done", de: "Fertig")) { desk.endScenario() }.buttonStyle(.borderedProminent)
+                    if let next = run.scenario.next {
+                        Button(language("Done", de: "Fertig")) { desk.endScenario() }
+                        Button(language("Next: \(next.title.english)", de: "Weiter: \(next.title.german)")) { desk.begin(next) }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Button(language("Done", de: "Fertig")) { desk.endScenario() }.buttonStyle(.borderedProminent)
+                    }
                 }
             }
             if let sentence = run.sentence {

@@ -23,6 +23,10 @@ struct ScenarioTests {
                     let line = try #require(run.playground.line(storing: message.sequence, in: message.circleID))
                     #expect(run.playground.trace(line) != nil)
                 }
+                if let circleID = run.refusedIn {
+                    _ = try await run.playground.settledLog()
+                    #expect(run.playground.lineRefused(in: circleID) != nil)
+                }
             }
             #expect(run.isFinished)
             #expect(run.circle?.members.first?.name == "Petra")
@@ -45,8 +49,20 @@ struct ScenarioTests {
         switch scenario {
         case .formCircle:
             #expect(log.filter { $0.status == 401 && $0.entry.event.operation == "activate" }.count >= 2)
+        case .chat:
+            #expect(run.sentence?.english.contains("finds no message") == true)
+        case .lostAnswer:
+            #expect(log.filter { $0.entry.event.operation == "append" }.map(\.status) == [200, 201])
+        case .sendAtTheSameTime:
+            #expect(log.filter { $0.status == 201 && $0.entry.event.operation == "append" }.count == 3)
+        case .strangerAsks:
+            let refused = log.filter(\.isRefused).prefix(3)
+            #expect(Set(refused.map { "\($0.status) \($0.code ?? "")" }).count == 1)
+            #expect(refused.first?.circle.known == nil)
+            #expect(refused.dropFirst().allSatisfy { $0.circle.known === run.circle })
         case .changeKey:
             #expect(operations.contains("rotation-register") && operations.contains("rotation-confirm"))
+            #expect(log.filter { $0.entry.event.operation == "fetch" && $0.isRefused }.count == 1)
         case .leaveCircle:
             #expect(operations.filter { $0 == "leave" }.count == 1)
             #expect(playground.circles.first?.isClosed == true)
@@ -58,6 +74,39 @@ struct ScenarioTests {
             await #expect(throws: PlaygroundError.clockIsAhead) { try await playground.formCircle(members: playground.people) }
         default: break
         }
+    }
+
+    /// The person at the screen may use the app at any time.
+    @Test(arguments: Scenario.allCases.filter { $0 != .formCircle })
+    func writingMeanwhileDoesNotDisturb(scenario: Scenario) async throws {
+        try await withPlayground(people: 3) { playground in
+            let run = try await playground.prepare(scenario)
+            for step in 1...run.count {
+                await run.next()
+                #expect(run.problem == nil, "step \(step) of \(scenario)")
+                try #require(run.done == step)
+                if let circle = run.circle, !circle.isClosed {
+                    for person in circle.members { try await run.playground.send("From \(person.name)", as: person, in: circle) }
+                }
+            }
+            try await run.end()
+        }
+    }
+
+    @Test func aSecondRunGetsAnotherName() async throws {
+        try await withPlayground(people: 3) { playground in
+            for _ in 1...2 {
+                let run = try await playground.prepare(.chat)
+                await run.next()
+                try await run.end()
+            }
+            #expect(playground.circles.map(\.name) == ["Band", "Band 2"])
+        }
+    }
+
+    @Test func everyScenarioIsInOneGroup() {
+        #expect(Scenario.Group.allCases.flatMap(\.scenarios) == Scenario.allCases)
+        #expect(sequence(first: .formCircle, next: \Scenario.next).map(\.self) == Scenario.allCases)
     }
 
     @Test func endingEarlyCleansUp() async throws {
@@ -87,9 +136,10 @@ struct ScenarioTests {
             await run.next()
             #expect(run.done == 1)
             #expect(run.problem != nil)
-            await playground.setOnline(true, for: playground.people[0])
+            // The next try switches everybody on again.
             await run.next()
-            await run.next()
+            #expect(playground.people[0].isOnline)
+            while run.problem == nil, !run.isFinished { await run.next() }
             #expect(run.isFinished)
             #expect(run.problem == nil)
             // The message that failed first was sent again, not doubled.

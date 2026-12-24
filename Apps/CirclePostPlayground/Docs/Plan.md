@@ -24,7 +24,7 @@ Done when a person can form a Circle of four, chat and follow each message into 
 
 ## 3. Scenarios
 
-The nine scenarios of the [concept](Concept.md), step by step with one sentence each, with clock and server restart.
+The scenarios of the [concept](Concept.md), step by step with one sentence each, with clock and server restart.
 
 Done when each scenario runs from the window and as a test on Linux.
 

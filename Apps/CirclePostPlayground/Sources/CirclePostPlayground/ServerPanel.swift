@@ -51,11 +51,24 @@ struct ServerPanel: View {
     }
 
     private var log: some View {
+        let all = desk.playground.log
+        let routine = all.count(where: \.isRoutine)
+        let followed = desk.followedLine
+        return VStack(alignment: .leading, spacing: 8) {
+            Toggle(language("Show fetches (\(routine))", de: "Abholen zeigen (\(routine))"), isOn: $desk.showsRoutine)
+                .toggleStyle(.checkbox)
+                .font(.callout)
+                .help(language("Lines in which somebody only asked for new messages", de: "Zeilen, in denen jemand nur nach neuen Nachrichten gefragt hat"))
+            table(desk.showsRoutine ? all : all.filter { !$0.isRoutine }, followed: followed)
+        }
+    }
+
+    private func table(_ lines: [LogLine], followed: LogLine?) -> some View {
         ScrollViewReader { place in
             // A table starts with the ideal widths even where they do not fit, so
             // these are the smallest ones. It widens its columns by itself.
-            Table(desk.playground.log, selection: Binding(
-                get: { desk.followedLine?.id },
+            Table(lines, selection: Binding(
+                get: { followed?.id },
                 set: { desk.followed = $0.map(Desk.Followed.line) })) {
                 TableColumn(language("Time", de: "Zeit")) { line in
                     Text(line.time, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)).monospacedDigit().inRow()
@@ -80,7 +93,7 @@ struct ServerPanel: View {
             .frame(minHeight: 160)
             .accessibilityLabel(language("Server log", de: "Serverprotokoll"))
             // The line of a followed message may be far down.
-            .onChange(of: desk.followedLine?.id) { _, id in if let id { place.scrollTo(id) } }
+            .onChange(of: followed?.id) { _, id in if let id { place.scrollTo(id) } }
         }
     }
 
@@ -88,6 +101,9 @@ struct ServerPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             if let line = desk.followedLine {
                 LineDetail(line: line, trace: desk.playground.trace(line), showsNames: desk.showsNames)
+            } else if desk.followed != nil {
+                Text(language("This line is not in the log, or not yet.", de: "Diese Zeile steht nicht oder noch nicht im Protokoll."))
+                    .foregroundStyle(Color.muted)
             } else {
                 Text(language("Choose a line or a message to follow it.", de: "Wähle eine Zeile oder eine Nachricht, um ihr zu folgen."))
                     .foregroundStyle(Color.muted)

@@ -14,6 +14,7 @@ public final class Person: Identifiable {
     public nonisolated let device: ChatDevice
     public nonisolated let network: PersonNetwork
     private nonisolated let clock: SharedClock
+    private nonisolated let keys = InMemoryAuthorizationKeyStore()
 
     init(id: Int, name: String, directory: URL, network: PersonNetwork, clock: SharedClock) throws {
         self.id = id
@@ -21,7 +22,7 @@ public final class Person: Identifiable {
         self.network = network
         self.clock = clock
         device = try ChatDevice(
-            directory: directory, keys: InMemoryAuthorizationKeyStore(),
+            directory: directory, keys: keys,
             makeClient: { CirclePostClient(origin: try DeliveryOrigin($0), transport: network, clock: { clock.now }) },
             clock: { UInt64(clock.now) })
     }
@@ -29,6 +30,12 @@ public final class Person: Identifiable {
     /// Asks the server what it offers, as any client may.
     func capabilities(of origin: String) async throws -> Capabilities {
         try await CirclePostClient(origin: try DeliveryOrigin(origin), transport: network, clock: { [clock] in clock.now }).capabilities()
+    }
+
+    /// The key that signs the requests of this person in this Circle.
+    func key(in circle: PlaygroundCircle) throws -> AuthorizationKey? {
+        guard let formationID = circle.formationID else { return nil }
+        return try keys.load(formationID: try FormationID(formationID), slot: .active)
     }
 
     func setOnline(_ online: Bool) {
