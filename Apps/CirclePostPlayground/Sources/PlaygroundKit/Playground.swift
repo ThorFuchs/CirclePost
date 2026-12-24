@@ -261,8 +261,14 @@ public final class Playground {
 
     /// Closes and opens the database of the server, as when it starts again.
     public func restartServer() async throws {
-        server.lastError = nil
-        await server.restartStore()
+        // The overview may read the database in the moment it is closed. That
+        // error looks like one of the restart (ThorFuchs/CirclePost-Server#16),
+        // so only one that comes back counts.
+        for _ in 1...3 {
+            server.lastError = nil
+            await server.restartStore()
+            if server.lastError == nil { return }
+        }
         if let error = server.lastError { throw PlaygroundError.serverFailed(error) }
     }
 
