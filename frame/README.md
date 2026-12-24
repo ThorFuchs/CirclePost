@@ -5,6 +5,9 @@ Every CirclePost site has the same header, footer, preview note and colours. The
 - `frame.py`: the header, the preview note and the footer as HTML, and a strip with the same links for generated references.
 - `site.css`, `site.js`, `icon.svg`: used by every page. The pages work without the script.
 - `check.py`, `browser-check.cjs`: check a built site: links, anchors, leaks and contrast, then the pages in Chromium.
+- `guides.py`: builds a site from Markdown guides that also read well on GitHub. `docs/site.json` in each repository names the pages. It needs `markdown-it-py` as pinned in `requirements.txt`.
+- `run-guides.py`: runs the commands of the guides and compares what they print with the text on the page.
+- `docc.py`: adds DocC references with the shared links, colours and preview note.
 - `palette.json`: the colours. `theme-settings.json` holds the same colours for DocC.
 - `links.json`: the address of each site. While `published` is `false`, links lead to the repository.
 - `SHA256SUMS`: one line for each file.

@@ -21,6 +21,11 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 frame/frame.py
+      - name: Tests of the guide tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes --only-binary=:all: -r frame/requirements.txt
+          "$RUNNER_TEMP/venv/bin/python" tests/test_guides.py -v
       - name: Two builds are identical
         run: |
           python3 build.py --out "$RUNNER_TEMP/site"

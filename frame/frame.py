@@ -51,10 +51,10 @@ def header(current, root="./"):
 </header>'''
 
 
-def preview(part_id, commit):
+def preview(part_id, commit, notice=""):
     """Stands on every page until the part has a stable release."""
     tree = f'{BY_ID[part_id]["repository"]}/tree/{commit}'
-    return (f'<div class="preview" role="note"><div class="wrap"><strong>Development preview.</strong> No supported release, '
+    return (f'<div class="preview" role="note"><div class="wrap"><strong>Development preview.</strong> {H(notice) + " " if notice else ""}No supported release, '
             f'no conformance or security claim. Built from commit <a href="{H(tree)}"><code>{H(commit[:12])}</code></a>.</div></div>')
 
 

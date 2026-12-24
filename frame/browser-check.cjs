@@ -56,21 +56,36 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Protocol');
         await page.keyboard.press('Escape');
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-        await toggle.blur();
       }
     }
     await page.evaluate(() => scrollTo(0, 0));
+    await page.evaluate(() => document.activeElement.blur());
     // The top is enough of a long reference page.
     const height = Math.min(await page.evaluate(() => document.documentElement.scrollHeight), 6500);
     await page.setViewportSize({ width, height });
     await page.screenshot({ path: path.join(shots, `${label}.png`) });
     if (width === 1280 && colorScheme === 'light') {
-      for (const button of await page.locator('button.copy').all()) {
-        await button.click();
-        const expected = await page.locator(`#${await button.getAttribute('data-copy')}`).evaluate(node => node.textContent);
-        assert.equal(await page.evaluate(() => navigator.clipboard.readText()), expected);
-        assert.doesNotMatch(expected, /^\$ /m);
+      const copies = async () => {
+        for (const button of await page.locator('button.copy').all()) {
+          if (!await button.isVisible()) continue;
+          await button.click();
+          const id = await button.getAttribute('data-copy');
+          const expected = await page.locator(`#${id}`).evaluate(node => node.textContent);
+          assert.equal(await page.evaluate(() => navigator.clipboard.readText()), expected);
+          assert.doesNotMatch(expected, /^\$ /m);
+          copied.add(id);
+        }
+      };
+      const copied = new Set();
+      await copies();
+      // Each tab shows its panel. All blocks can be copied, in every tab.
+      for (const tab of await page.locator('.tabs a').all()) {
+        await tab.click();
+        assert.equal(await tab.getAttribute('aria-selected'), 'true');
+        assert.ok(await page.locator(await tab.getAttribute('href')).isVisible(), 'a tab without its panel');
+        await copies();
       }
+      assert.equal(copied.size, await page.locator('button.copy').count());
     }
     await page.context().close();
   }
