@@ -1,0 +1,76 @@
+<!-- title: CirclePost: encrypted group messages without accounts -->
+<!-- description: Small groups meet in person, encrypt on their devices and use a server that cannot read their messages. Protocol, SDK, local server and an example for Cloudflare. -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Two to eight people · Swift, Kotlin and Rust</p>
+      <h1 id="hero-title">Encrypted group messages without accounts.</h1>
+      <p class="lead">Members meet by scanning a QR code or typing a short code. Their devices encrypt every message with MLS. The server keeps the messages in order for a limited time and is designed so that it cannot read them.</p>
+      <p class="actions">
+        <a class="button primary" href="tour/">Take the ten-minute tour</a>
+        <a class="button" href="#how">How it works</a>
+      </p>
+      <p class="note">This describes the design. Nothing here is certified or reviewed by an independent party yet: <a href="status/">what is checked and what is open</a>.</p>
+    </div>
+    <figure class="hero-art">
+      <svg class="art" viewBox="0 0 440 340" role="img" aria-label="Five phones in a circle around one sealed message.">
+        <circle class="thin" cx="220" cy="170" r="128"/>
+        {{phone|220|42}}{{phone|342|130}}{{phone|295|273}}{{phone|145|273}}{{phone|98|130}}
+        <circle class="fill" cx="220" cy="170" r="52"/><path class="flap" d="M171 152L220 186L269 152"/>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="start-title">
+  <div class="wrap">
+    <h2 id="start-title">Where to start</h2>
+    <ul class="grid">
+      <li class="card"><h3><a href="{{part:sdk}}">Bring a Circle into an app</a></h3><p>The SDK for Swift, Kotlin and Rust, a command line tool and two demo chats.</p></li>
+      <li class="card"><h3><a href="{{part:server}}">Run a server on your computer</a></h3><p>A local Delivery Service in Swift, and Circle Monitor for macOS to look inside.</p></li>
+      <li class="card"><h3><a href="{{part:protocol}}">Read the contract</a></h3><p>The protocol with its HTTP API, test vectors and 235 conformance cases.</p></li>
+      <li class="card"><h3><a href="{{part:cloudflare}}">See it on Workers</a></h3><p>An example of the same service with Cloudflare Workers and Durable Objects.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="how" class="band" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title">How a Circle works</h2>
+    <p class="section-lead">A Circle is a group of two to eight people. Its members are fixed when it is formed.</p>
+    <ol class="grid">
+      <li class="card">
+        <svg class="art" viewBox="0 0 220 110" aria-hidden="true">{{phone|62|55}}{{phone|158|55}}<path class="thin" d="M86 55H134"/><text x="110" y="104" text-anchor="middle">0RF-BJC3-…</text></svg>
+        <h3>1. Meet</h3><p>The person who starts the Circle pairs with every other member directly, by QR code or with a short code that works once. The server takes no part in this.</p>
+        <p class="note"><a href="{{spec:profiles/CP-FP-001-circle-formation.md}}">Circle formation</a> · <a href="{{spec:profiles/CP-PC-001-direct-code-pairing.md}}">Code pairing</a></p>
+      </li>
+      <li class="card">
+        <svg class="art" viewBox="0 0 220 110" aria-hidden="true"><rect class="paper" x="22" y="34" width="66" height="42" rx="6"/><path d="M34 48H76M34 61H62M102 55H126M118 47L126 55L118 63"/><circle class="fill" cx="168" cy="55" r="30"/><path class="flap" d="M140 45L168 64L196 45"/></svg>
+        <h3>2. Seal</h3><p>Each device encrypts its messages with MLS (<a href="https://www.rfc-editor.org/rfc/rfc9420">RFC 9420</a>) before they leave it. The keys stay on the members' devices.</p>
+        <p class="note"><a href="{{spec:profiles/CP-MLS-001-circle-mls-profile.md}}">MLS profile</a></p>
+      </li>
+      <li class="card">
+        <svg class="art" viewBox="0 0 220 110" aria-hidden="true"><g><rect class="paper" x="50" y="8" width="120" height="26" rx="6"/><rect class="paper" x="50" y="42" width="120" height="26" rx="6"/><rect class="paper" x="50" y="76" width="120" height="26" rx="6"/></g><circle class="fill" cx="154" cy="21" r="7"/><circle class="fill" cx="154" cy="55" r="7"/><circle class="fill" cx="154" cy="89" r="7"/><text x="64" y="26">1</text><text x="64" y="60">2</text><text x="64" y="94">3</text></svg>
+        <h3>3. Order</h3><p>The server puts each sealed message at the next position of the Circle's log. All members read the same order.</p>
+        <p class="note"><a href="{{spec:CP-0001-circlepost-protocol.md#23-ordering}}">Ordering</a></p>
+      </li>
+      <li class="card">
+        <svg class="art" viewBox="0 0 220 110" aria-hidden="true">{{phone|52|55}}<path d="M130 55H84M92 47L84 55L92 63"/><circle class="soft" cx="168" cy="55" r="30"/><path d="M168 38V55L180 63"/></svg>
+        <h3>4. Fetch and expire</h3><p>Devices fetch what is new and keep their own history. The server deletes a message when its time is up, after 90 days at the latest.</p>
+        <p class="note"><a href="{{spec:profiles/CP-RT-001-retention-and-local-ownership.md}}">Retention</a></p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="see-title">
+  <div class="wrap">
+    <h2 id="see-title">What the server sees</h2>
+    <p class="section-lead">The protocol hides content, not activity. In short:</p>
+    <div class="pair">
+      <div class="card"><h3>Can see</h3><ul class="plain"><li>Which Circle a request belongs to and which member sent it, as random IDs</li><li>When a message arrives, its size and its position</li><li>When a device fetches messages, and from which position</li></ul></div>
+      <div class="card"><h3>Cannot see</h3><ul class="plain"><li>What a message says</li><li>The keys that decrypt it</li><li>Names, and the codes used for pairing</li></ul></div>
+    </div>
+    <p class="actions" style="margin-top:28px"><a class="button" href="security/">The full list, and what the design does not protect</a></p>
+  </div>
+</section>

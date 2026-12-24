@@ -1,0 +1,40 @@
+name: Site
+# Builds and checks the site and keeps it as an artifact. It publishes nothing.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 frame/frame.py
+      - name: Two builds are identical
+        run: |
+          python3 build.py --out "$RUNNER_TEMP/site"
+          python3 build.py --out "$RUNNER_TEMP/again"
+          diff -r "$RUNNER_TEMP/site" "$RUNNER_TEMP/again"
+      - run: python3 frame/check.py "$RUNNER_TEMP/site" /CirclePost/
+      - name: Try it in Chrome
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts --prefix "$RUNNER_TEMP/browser" playwright-core@1.63.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" BROWSER_CHANNEL=chrome node frame/browser-check.cjs "$RUNNER_TEMP/site" /CirclePost/ "$RUNNER_TEMP/screenshots" tour/ security/ status/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: site-preview-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            ${{ runner.temp }}/site
+            ${{ runner.temp }}/screenshots

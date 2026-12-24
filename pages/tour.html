@@ -1,0 +1,32 @@
+<!-- title: Ten-minute tour · CirclePost -->
+<!-- description: Start a server on your computer and let two terminals exchange encrypted messages. -->
+<div class="wrap page">
+  <h1>Ten-minute tour</h1>
+  <p class="lead">You start a server on your computer, form a Circle between Anna and Eva in two terminals, and let them write to each other. At the end you see what the server saw.</p>
+  <p>You need Linux or macOS with Git, <a href="https://www.swift.org/install/">Swift 6.4</a> and <a href="https://rustup.rs">Rust</a>. Open three terminals in one empty directory: one for the server, one for Anna, one for Eva. Most of the time goes into compiling.</p>
+  <ol class="steps">
+    <li><h2>Start the server</h2>
+      <p>The server listens only on this computer, without TLS. <code>--origin</code> is the address that the members pin; nobody has to reach it here. Leave the server running.</p>
+      {{commands|server|0|3}}</li>
+    <li><h2>Build the command line tool</h2>
+      <p><code>circlepost-cli</code> is a developer tool on the Rust SDK.</p>
+      {{commands|anna|0|2}}</li>
+    <li><h2>Create two profiles</h2>
+      <p>A profile is one person on one device. <code>--keys plain-file</code> keeps the keys in unencrypted files, which is fine for this tour only. Without it they go to the key store of the operating system.</p>
+      <div class="pair">{{commands|anna|2|4}}{{commands|eva|0|2}}</div></li>
+    <li><h2>Form a Circle</h2>
+      <p>Anna's terminal shows a code. Eva types it. Then both compare four digits and answer <kbd>y</kbd>. The terminals exchange encrypted messages through the directory <code>meeting</code>. On two computers in one network, use <code>--lan</code> instead.</p>
+      <div class="pair">{{commands|anna|4|5}}{{commands|eva|2|3}}</div></li>
+    <li><h2>Write to each other</h2>
+      <div class="pair">{{commands|anna|5|6}}{{commands|eva|3|5}}</div>
+      {{commands|anna|6|7}}</li>
+    <li><h2>Leave</h2>
+      <p>When one member leaves, the Circle closes for everybody. What the devices already have stays there.</p>
+      <div class="pair">{{commands|anna|7|8}}{{commands|eva|5|7}}</div></li>
+    <li><h2>What the server saw</h2>
+      <p>This is everything the server printed meanwhile. It knows the ID of the Circle and the position of each message. It does not know Anna, Eva or “Hello”. An answer 401 at the start is normal: one terminal can ask before the other has registered the Circle, and then asks again.</p>
+      {{log}}</li>
+  </ol>
+  <p>Delete the directory when you are done. Next: <a href="../security/">what a server can and cannot see</a> or the <a href="{{part:sdk}}">SDK</a>.</p>
+  <p class="note">Nothing on this page was typed by hand. A script ran these commands in three terminals in {{duration}} on {{platform}} and recorded them, with <a href="{{recorded:CirclePost-SDK}}">CirclePost-SDK</a> and <a href="{{recorded:CirclePost-Server}}">CirclePost-Server</a> at the linked commits. Codes and IDs are different in every run. Builds are shortened to their last line, and the progress of <code>git clone</code> is left out. <a href="tour.json">Recording</a></p>
+</div>
