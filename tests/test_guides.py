@@ -77,6 +77,21 @@ class Guides(unittest.TestCase):
         result = self.tool("check.py", self.site, "/CirclePost-Server/")
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_tested_code_in_tabs(self):
+        (self.root / "Tests.swift").write_text("func test() {\n    // guide: go\n    if x {\n        go()\n    }\n    // guide: end\n}\n")
+        code = "if x {\n    go()\n}\n"
+        page = f"<!-- tabs -->\n\n### Swift\n\n<!-- from: Tests.swift#go -->\n```swift\n{code}```\n\n### Rust\n\nLater.\n\n<!-- end tabs -->\n"
+        self.write("<!-- description: D. -->\n# First guide\n\nText.\n\n" + page)
+        result = self.tool("guides.py", "site.json", "--out", self.site)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = (self.site / "guides/first/index.html").read_text()
+        self.assertIn('<a id="tab-swift" href="#swift">Swift</a><a id="tab-rust" href="#rust">Rust</a>', html)
+        self.assertIn('<section id="rust"><h3>Rust</h3>\n<p>Later.</p>', html)
+        self.assertNotIn("&lt;!--", html)
+        for changed in (page.replace("go()", "stop()"), page.replace("<!-- from: Tests.swift#go -->\n", "")):
+            self.write("<!-- description: D. -->\n# First guide\n\nText.\n\n" + changed)
+            self.assertNotEqual(self.tool("guides.py", "site.json", "--out", self.site / "again").returncode, 0)
+
     def test_one_page(self):
         config = {k: v for k, v in CONFIG.items() if k != "groups"} | {"single": "second.md"}
         (self.root / "site.json").write_text(json.dumps(config))
