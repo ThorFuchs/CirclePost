@@ -77,10 +77,9 @@ public final class ScenarioRun: Identifiable {
     public private(set) var problem: Phrase?
     /// The Circle to look at, and the message to follow into the log.
     public private(set) var circle: PlaygroundCircle?
-    public private(set) var message: (circleID: String, sequence: UInt64)? { didSet { if message != nil { refusedIn = nil } } }
-    /// Instead of a message: the ID of the Circle whose newest refused request
-    /// is worth a look.
-    public private(set) var refusedIn: String? { didSet { if refusedIn != nil { message = nil } } }
+    public private(set) var message: (circleID: String, sequence: UInt64)? { didSet { if message != nil { request = nil } } }
+    /// Instead of a message: another request that is worth a look.
+    public private(set) var request: RequestInLog? { didSet { if request != nil { message = nil } } }
 
     /// Where the scenario happens: the playground itself, or one of its own.
     public let playground: Playground
@@ -192,6 +191,14 @@ public final class ScenarioRun: Identifiable {
         await playground.refresh(try current())
     }
 
+    /// Points to the newest request of this kind in the current Circle.
+    private func show(_ operation: String, isRefused: Bool = false) throws {
+        let circle = try current()
+        // The server has not given the Circle an ID before it is created.
+        guard let circleID = circle.circleID ?? circle.formationID else { throw PlaygroundError.unexpectedOutcome }
+        request = RequestInLog(operation, in: circleID, isRefused: isRefused)
+    }
+
     private func expect(_ condition: Bool) throws { if !condition { throw PlaygroundError.unexpectedOutcome } }
 
     /// The first step of most scenarios.
@@ -239,11 +246,13 @@ public final class ScenarioRun: Identifiable {
         },
         { run in
             try await run.current().confirmTooEarly()
+            try run.show("activate", isRefused: true)
             return Phrase("\(run.paul.name) and \(run.mary.name) confirm too early. The server does not know the Circle yet and refuses them with 401.",
                           de: "\(run.paul.name) und \(run.mary.name) bestätigen zu früh. Der Server kennt den Circle noch nicht und lehnt mit 401 ab.")
         },
         { run in
             try await run.playground.activate(run.current())
+            try run.show("activate")
             return Phrase("\(run.peter.name) creates the Circle at the server, everybody confirms, and the Circle is active.",
                           de: "\(run.peter.name) legt den Circle beim Server an, alle bestätigen, und der Circle ist aktiv.")
         },
@@ -288,7 +297,7 @@ public final class ScenarioRun: Identifiable {
                           de: "\(run.peter.name) und \(run.mary.name) bilden einen zweiten Circle ohne \(run.paul.name). Die Mitglieder eines Circles bleiben immer gleich.")
         },
         { run in
-            try await run.send(Phrase("Not a word to anybody!", de: "Kein Wort zu niemandem!"), as: run.peter)
+            try await run.send(Phrase("Not a word to anybody!", de: "Zu niemandem ein Wort!"), as: run.peter)
             let ids = [run.firstCircle, run.circle].compactMap { $0?.memberID(of: run.peter)?.prefix(4) }
             try run.expect(Set(ids).count == 2)
             return Phrase("\(run.peter.name) is \(ids[0])… in one Circle and \(ids[1])… in the other. The IDs do not show the server that it is one person.",
@@ -373,6 +382,7 @@ public final class ScenarioRun: Identifiable {
                 return Phrase("All three write at the same moment. This time the server got the messages one after the other and refused none.",
                               de: "Alle drei schreiben im selben Moment. Diesmal kamen die Nachrichten nacheinander beim Server an, und er hat keine abgelehnt.")
             }
+            try run.show("append", isRefused: true)
             return Phrase("All three write at the same moment. The server takes one message after the other. \(refused) times one came too late and was refused, and the SDK tried again.",
                           de: "Alle drei schreiben im selben Moment. Der Server nimmt eine Nachricht nach der anderen. \(refused)-mal kam eine zu spät und wurde abgelehnt, und das SDK hat es erneut versucht.")
         },
@@ -424,11 +434,13 @@ public final class ScenarioRun: Identifiable {
         { run in
             await run.playground.setOnline(true, for: run.mary)
             try run.expect(!run.chat(run.mary).canWrite)
+            try run.show("fetch", isRefused: true)
             return Phrase("\(run.mary.name) comes back too late. The missed message is deleted, and the device says so instead of hiding the gap.",
                           de: "\(run.mary.name) kommt zu spät zurück. Die verpasste Nachricht ist gelöscht, und das Gerät sagt das, statt die Lücke zu verbergen.")
         },
         { run in
             try await run.leave(as: run.peter)
+            try run.show("leave")
             try run.expect(run.chat(run.paul).state?.closed == true && run.chat(run.mary).state?.closed == false)
             return Phrase("\(run.peter.name) leaves and closes the Circle. \(run.paul.name) sees that, but \(run.mary.name) is stuck at the gap and does not.",
                           de: "\(run.peter.name) geht und schließt damit den Circle. \(run.paul.name) sieht das, aber \(run.mary.name) steckt an der Lücke fest und sieht es nicht.")
@@ -447,7 +459,7 @@ public final class ScenarioRun: Identifiable {
                   let refusal = try await run.playground.refusal(of: circleID, askedAs: run.stranger.id.text, with: run.stranger.key)
             else { throw PlaygroundError.unexpectedOutcome }
             run.refusal = refusal
-            run.refusedIn = circleID
+            run.request = RequestInLog("fetch", in: circleID, isRefused: true)
             return Phrase("A stranger has found out the ID of the Circle and asks for the messages. The server refuses with \(refusal.status).",
                           de: "Jemand Fremdes hat die ID des Circles herausgefunden und fragt nach den Nachrichten. Der Server lehnt mit \(refusal.status) ab.")
         },
@@ -455,14 +467,14 @@ public final class ScenarioRun: Identifiable {
             let circle = try run.current()
             guard let circleID = circle.circleID, let peter = circle.memberID(of: run.peter) else { throw PlaygroundError.unexpectedOutcome }
             try run.expect(await run.playground.refusal(of: circleID, askedAs: peter, with: run.stranger.key) == run.refusal)
-            run.refusedIn = circleID
+            run.request = RequestInLog("fetch", in: circleID, isRefused: true)
             return Phrase("The stranger claims to be \(run.peter.name) and uses the right member ID. Without the key of \(run.peter.name) the answer is the same.",
                           de: "Die fremde Person gibt sich als \(run.peter.name) aus und nennt die richtige Mitglieds-ID. Ohne den Schlüssel von \(run.peter.name) ist die Antwort dieselbe.")
         },
         { run in
             let invented = CircleID.random().text
             try run.expect(await run.playground.refusal(of: invented, askedAs: run.stranger.id.text, with: run.stranger.key) == run.refusal)
-            run.refusedIn = invented
+            run.request = RequestInLog("fetch", in: invented, isRefused: true)
             return Phrase("The stranger asks for a Circle that does not exist and gets the same answer. So the server does not give away which Circles there are.",
                           de: "Die fremde Person fragt nach einem Circle, den es nicht gibt, und bekommt dieselbe Antwort. Der Server verrät also nicht, welche Circles es gibt.")
         },
@@ -480,6 +492,7 @@ public final class ScenarioRun: Identifiable {
             try await run.playground.changeKey(of: run.paul, in: run.current())
             try run.expect(run.chat(run.paul).problem == nil && run.paul.key(in: run.current())?.keyID != before?.keyID)
             run.oldKey = before
+            try run.show("rotation-confirm")
             return Phrase("\(run.paul.name) registers a new key with the old one and confirms it with the new one.",
                           de: "\(run.paul.name) meldet mit dem alten Schlüssel einen neuen an und bestätigt ihn mit dem neuen.")
         },
@@ -487,7 +500,7 @@ public final class ScenarioRun: Identifiable {
             let circle = try run.current()
             guard let key = run.oldKey, let circleID = circle.circleID, let paul = circle.memberID(of: run.paul),
                   let refusal = try await run.playground.refusal(of: circleID, askedAs: paul, with: key) else { throw PlaygroundError.unexpectedOutcome }
-            run.refusedIn = circleID
+            run.request = RequestInLog("fetch", in: circleID, isRefused: true)
             return Phrase("Somebody who still has the old key tries it. The server refuses it with \(refusal.status).",
                           de: "Jemand hat noch den alten Schlüssel und probiert ihn aus. Der Server lehnt mit \(refusal.status) ab.")
         },
@@ -506,6 +519,7 @@ public final class ScenarioRun: Identifiable {
         },
         { run in
             try await run.leave(as: run.paul)
+            try run.show("leave")
             for person in run.cast { try run.expect(run.chat(person).state?.closed == true) }
             return Phrase("\(run.paul.name) leaves. The Circle is closed for everybody, because its members never change.",
                           de: "\(run.paul.name) geht. Der Circle ist für alle geschlossen, denn seine Mitglieder ändern sich nie.")

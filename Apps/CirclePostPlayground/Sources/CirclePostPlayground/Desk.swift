@@ -18,8 +18,7 @@ final class Desk {
     enum Followed: Equatable {
         case line(LogLine.ID)
         case message(circleID: String, sequence: UInt64)
-        /// The newest request for this Circle that the server refused.
-        case refusal(circleID: String)
+        case request(RequestInLog)
     }
 
     struct Leaving {
@@ -70,7 +69,7 @@ final class Desk {
         case nil: nil
         case let .line(id): playground.server.log.entries.last { $0.id == id }.map(playground.line)
         case let .message(circleID, sequence): playground.line(storing: sequence, in: circleID)
-        case let .refusal(circleID): playground.lineRefused(in: circleID)
+        case let .request(request): playground.line(of: request)
         }
     }
 
@@ -136,7 +135,8 @@ final class Desk {
             let next = try await self.own.prepare(scenario)
             self.circleBefore = self.circleID
             self.scenario = next
-            if scenario.needsOwnServer { (self.circleID, self.followed) = (nil, nil) }
+            self.followed = nil
+            if scenario.needsOwnServer { self.circleID = nil }
             await self.step(next)
         }
     }
@@ -152,7 +152,7 @@ final class Desk {
         await scenario.next()
         if let circle = scenario.circle { circleID = circle.id }
         if let message = scenario.message { followed = .message(circleID: message.circleID, sequence: message.sequence) }
-        if let circleID = scenario.refusedIn { followed = .refusal(circleID: circleID) }
+        if let request = scenario.request { followed = .request(request) }
         if scenario.isFinished { finished.insert(scenario.scenario) }
     }
 

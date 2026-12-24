@@ -127,9 +127,14 @@ private struct IDCell: View {
 
     var body: some View {
         if let id {
-            HStack(spacing: 5) {
-                if let name { Text(name).fontWeight(.semibold).lineLimit(1).inRow() }
-                Text(id.prefix(4) + "…").font(.callout.monospaced()).inRow(name == nil ? .ink : .muted).fixedSize()
+            // A long name goes before the ID. The chosen line shows both below.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    if let name { Text(name).fontWeight(.semibold).inRow() }
+                    Text(id.prefix(4) + "…").font(.callout.monospaced()).inRow(name == nil ? .ink : .muted)
+                }
+                .fixedSize()
+                Text(name ?? String(id.prefix(4))).fontWeight(.semibold).lineLimit(1).inRow()
             }
             .help(id)
         } else {

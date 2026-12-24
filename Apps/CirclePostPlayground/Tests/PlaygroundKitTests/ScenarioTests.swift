@@ -23,9 +23,9 @@ struct ScenarioTests {
                     let line = try #require(run.playground.line(storing: message.sequence, in: message.circleID))
                     #expect(run.playground.trace(line) != nil)
                 }
-                if let circleID = run.refusedIn {
+                if let request = run.request {
                     _ = try await run.playground.settledLog()
-                    #expect(run.playground.lineRefused(in: circleID) != nil)
+                    #expect(run.playground.line(of: request) != nil, "step \(step) of \(scenario)")
                 }
             }
             #expect(run.isFinished)
