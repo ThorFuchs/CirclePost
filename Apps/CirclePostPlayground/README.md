@@ -2,7 +2,7 @@
 
 A Mac app to try CirclePost without installing anything else. One window runs the local server and two to eight people with their own keys and databases. You form Circles, write in several chat windows and see next to them what the server receives.
 
-**Status: scaffold.** The app starts the server and lists the people. Circles, chats and scenarios are not built yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
+**Status: core.** `PlaygroundKit` forms Circles, sends and fetches, and gives names to the IDs in the server log. The window shows only the server and the people so far; chats and scenarios are not built yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
 
 Development preview for local use. It makes no conformance or security claim.
 

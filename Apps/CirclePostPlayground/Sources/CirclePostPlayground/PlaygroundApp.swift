@@ -1,5 +1,4 @@
 import AppKit
-import CircleMonitorKit
 import PlaygroundKit
 import SwiftUI
 
@@ -16,21 +15,16 @@ struct PlaygroundApp: App {
     }
 }
 
-/// The scaffold: it starts the real server and lists the people. Circles and
-/// chats are not built yet (Docs/Plan.md).
+/// The scaffold: it starts the real server and lists the people. The core can
+/// form Circles and chat; the windows for that come next (Docs/Plan.md).
 struct StartView: View {
-    // Any free port, so that Circle Monitor can run next to it.
-    @State private var server = MonitorModel(settings: {
-        var settings = MonitorSettings()
-        settings.port = 0
-        return settings
-    }())
-    @State private var count = 4
+    @State private var playground = Playground()
+    @State private var problem: Phrase?
 
     var body: some View {
         Form {
             Section("Server") {
-                switch server.phase {
+                switch playground.server.phase {
                 case .running(let session): LabeledContent("Listening on", value: session.listen)
                 case .failed(let reason): Label(reason, systemImage: "exclamationmark.triangle")
                 case .stopped: Text("Stopped")
@@ -38,13 +32,15 @@ struct StartView: View {
                 }
             }
             Section("People") {
-                Stepper("\(count) people", value: $count, in: Roster.sizes)
-                ForEach(Roster(count: count).names, id: \.self) { Text($0) }
+                ForEach(playground.people) { Text($0.name) }
             }
-            Text("Development preview. Circles and chats are not built yet.").foregroundStyle(.secondary)
+            if let problem { Label(problem.text(.preferred()), systemImage: "exclamationmark.triangle") }
+            Text("Development preview. Circles and chats have no window yet.").foregroundStyle(.secondary)
         }
         .formStyle(.grouped)
         .frame(minWidth: 420, minHeight: 480)
-        .task { await server.start() }
+        .task {
+            do { try await playground.start() } catch { problem = .explaining(error) }
+        }
     }
 }
