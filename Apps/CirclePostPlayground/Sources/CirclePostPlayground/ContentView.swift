@@ -7,22 +7,26 @@ struct ContentView: View {
     @FocusState private var focus: Desk.Focus?
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar(desk: desk).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
-        } detail: {
-            HSplitView {
-                VStack(spacing: 0) {
-                    if let scenario = desk.scenario { ScenarioBar(desk: desk, run: scenario) }
-                    ChatArea(desk: desk, focus: $focus)
+        // The footer stands below the split view: as a safe area inset it would
+        // cover the lower edge of both panes.
+        VStack(spacing: 0) {
+            NavigationSplitView {
+                Sidebar(desk: desk).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+            } detail: {
+                HSplitView {
+                    VStack(spacing: 0) {
+                        if let scenario = desk.scenario { ScenarioBar(desk: desk, run: scenario) }
+                        ChatArea(desk: desk, focus: $focus)
+                    }
+                    .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+                    ServerPanel(desk: desk, focus: $focus).frame(minWidth: 500, idealWidth: 520, maxWidth: 760, maxHeight: .infinity)
                 }
-                .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
-                ServerPanel(desk: desk, focus: $focus).frame(minWidth: 430, idealWidth: 520, maxWidth: 760, maxHeight: .infinity)
+                .background(Color.wash)
             }
-            .background(Color.wash)
+            footer
         }
         .foregroundStyle(Color.ink)
         .toolbar { toolbar }
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
         .sheet(isPresented: $desk.isChoosingMembers) { NewCircleSheet(desk: desk) }
         .alert(language("That did not work", de: "Das hat nicht geklappt"),
                isPresented: Binding(get: { desk.alert != nil }, set: { if !$0 { desk.alert = nil } })) {
@@ -30,7 +34,7 @@ struct ContentView: View {
         } message: {
             Text(desk.alert?.text(language) ?? "")
         }
-        .frame(minWidth: 1040, minHeight: 600)
+        .frame(minWidth: 1120, minHeight: 600)
         .task { await desk.start() }
         .onChange(of: language, initial: true) { desk.use(language) }
         .onChange(of: desk.focus) { _, wanted in
@@ -92,7 +96,8 @@ struct Sidebar: View {
     private var playground: Playground { desk.playground }
 
     var body: some View {
-        List(selection: $desk.circleID) {
+        // A click on empty space keeps the chosen Circle.
+        List(selection: Binding(get: { desk.circleID }, set: { if let id = $0 { desk.circleID = id } })) {
             Section("Circles") {
                 if playground.circles.isEmpty {
                     Text(language("None yet", de: "Noch keine")).foregroundStyle(Color.muted)
@@ -102,7 +107,7 @@ struct Sidebar: View {
                 }
             }
             Section {
-                ForEach(playground.people) { PersonRow(desk: desk, person: $0) }
+                ForEach(playground.people) { PersonRow(desk: desk, person: $0).selectionDisabled() }
             } header: {
                 HStack {
                     Text(language("People", de: "Personen"))
@@ -143,8 +148,8 @@ private struct CircleRow: View {
             Spacer()
             switch circle.stage {
             case .inviting, .activating: ProgressView().controlSize(.small)
-            case .interrupted: Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.fail)
-            case .active: Text("\(circle.members.count)").foregroundStyle(Color.muted).monospacedDigit()
+            case .interrupted: Image(systemName: "exclamationmark.triangle").inRow(.fail)
+            case .active: Text("\(circle.members.count)").inRow(.muted).monospacedDigit()
             }
         }
         .help(circle.members.map(\.name).joined(separator: ", "))
@@ -184,15 +189,21 @@ private struct NameField: View {
         if let draft {
             VStack(alignment: .leading) {
                 TextField(label, text: Binding(get: { draft }, set: { self.draft = $0 }))
+                    .textFieldStyle(.roundedBorder)
                     .focused($isFocused)
                     .onSubmit(save)
                     .onExitCommand { close() }
-                    .onAppear { isFocused = true }
+                    // Not in onAppear: the list still holds the focus of the double click.
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(50))
+                        isFocused = true
+                    }
                 if let problem { Problem(text: problem.text(language)) }
             }
         } else {
             Text(name)
                 .lineLimit(1)
+                .inRow()
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { draft = name }
                 .contextMenu { Button(language("Rename", de: "Umbenennen")) { draft = name } }
@@ -204,7 +215,10 @@ private struct NameField: View {
         do {
             try rename(draft ?? "")
             close()
-        } catch { problem = .explaining(error) }
+        } catch {
+            problem = .explaining(error)
+            isFocused = true
+        }
     }
 
     private func close() {
@@ -254,6 +268,7 @@ struct NewCircleSheet: View {
                     desk.formCircle(name: name, members: members)
                     dismiss()
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(members.count < Roster.sizes.lowerBound)
             }

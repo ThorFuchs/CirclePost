@@ -63,12 +63,25 @@ struct Problem: View {
         Label(text, systemImage: "exclamationmark.triangle")
             .font(.callout)
             .foregroundStyle(Color.fail)
+            // A list would cut it after one line.
+            .lineLimit(nil)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
     }
 }
 
+/// The colour of a text in a list or table. On the strong background of a
+/// chosen row with the keyboard focus, only white can be read.
+private struct RowColor: ViewModifier {
+    let color: Color
+    @Environment(\.backgroundProminence) private var prominence
+
+    func body(content: Content) -> some View { content.foregroundStyle(prominence == .increased ? Color.white : color) }
+}
+
 extension View {
+    func inRow(_ color: Color = .ink) -> some View { modifier(RowColor(color: color)) }
+
     func card() -> some View {
         background(Color.surface, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.line))
