@@ -1,0 +1,33 @@
+# CirclePost Playground
+
+A Mac app to try CirclePost without installing anything else. One window runs the local server and two to eight people with their own keys and databases. You form Circles, write in several chat windows and see next to them what the server receives.
+
+**Status: scaffold.** The app starts the server and lists the people. Circles, chats and scenarios are not built yet. The [plan](Docs/Plan.md) says what comes next, the [concept](Docs/Concept.md) says why.
+
+Development preview for local use. It makes no conformance or security claim.
+
+![Design draft: four chat windows in a grid, the server log with names on the right](Docs/images/design-draft.png)
+
+The picture is a design draft with made-up data, not the app.
+
+## Build
+
+You need Swift 6.4 and Rust. The app itself needs macOS 15; `PlaygroundKit` and its tests also run on Linux.
+
+```bash
+cd Apps/CirclePostPlayground
+Scripts/bootstrap.sh
+swift test
+swift run CirclePostPlayground
+```
+
+`bootstrap.sh` fetches CirclePost-SDK and CirclePost-Server at the commits in [pins.json](pins.json) and builds the Rust core of the SDK. Run it again after changing a commit. On an exFAT volume add `--scratch-path` on the system volume to the `swift` commands.
+
+## Where things are
+
+| Path | Content |
+|---|---|
+| `Sources/PlaygroundKit` | Everything without a user interface: people, hand-over of invitations, names for IDs, scenarios |
+| `Sources/CirclePostPlayground` | The SwiftUI app |
+| `Tests/PlaygroundKitTests` | Tests with the real server and the real SDK |
+| `Dependencies/` | Fetched and built by the script, never committed |
