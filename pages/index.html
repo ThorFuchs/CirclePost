@@ -7,8 +7,8 @@
       <h1 id="hero-title">Encrypted group messages without accounts.</h1>
       <p class="lead">Members meet by scanning a QR code or typing a short code. Their devices encrypt every message with MLS. The server keeps the messages in order for a limited time and is designed so that it cannot read them.</p>
       <p class="actions">
-        <a class="button primary" href="tour/">Take the ten-minute tour</a>
-        <a class="button" href="#how">How it works</a>
+        <a class="button primary" href="playground/">See it in the Playground</a>
+        <a class="button" href="tour/">Ten-minute tour</a>
       </p>
       <p class="note">This describes the design. Nothing here is certified or reviewed by an independent party yet: <a href="status/">what is checked and what is open</a>.</p>
     </div>
@@ -22,15 +22,13 @@
   </div>
 </section>
 
-<section class="band alt" aria-labelledby="start-title">
+<section class="band alt" aria-labelledby="try-title">
   <div class="wrap">
-    <h2 id="start-title">Where to start</h2>
-    <ul class="grid">
-      <li class="card"><h3><a href="{{part:sdk}}">Bring a Circle into an app</a></h3><p>The SDK for Swift, Kotlin and Rust, a command line tool and two demo chats.</p></li>
-      <li class="card"><h3><a href="{{part:server}}">Run a server on your computer</a></h3><p>A local Delivery Service in Swift, and Circle Monitor for macOS to look inside.</p></li>
-      <li class="card"><h3><a href="{{part:protocol}}">Read the contract</a></h3><p>The protocol with its HTTP API, test vectors and 235 conformance cases.</p></li>
-      <li class="card"><h3><a href="{{part:cloudflare}}">See it on Workers</a></h3><p>An example of the same service with Cloudflare Workers and Durable Objects.</p></li>
-    </ul>
+    <h2 id="try-title">See it work</h2>
+    <p class="section-lead"><strong>CirclePost Playground</strong> is a Mac app that runs a server and up to eight people in one window. Write as Peter or Mary, take somebody offline, and see next to the chats what the server receives.</p>
+    <p class="actions" style="margin-bottom:0"><a class="button primary" href="playground/">Meet the Playground</a> <a class="button" href="playground/#scenarios">{{Count}} guided scenarios</a></p>
+    {{picture:window|CirclePost Playground: four chat windows and, next to them, the log of the server}}
+    <p class="note" style="margin-top:28px">You build it from source for now. Without a Mac, take the <a href="tour/">ten-minute tour</a>: a server and two people in three terminals.</p>
   </div>
 </section>
 
@@ -72,5 +70,17 @@
       <div class="card"><h3>Cannot see</h3><ul class="plain"><li>What a message says</li><li>The keys that decrypt it</li><li>Names, and the codes used for pairing</li></ul></div>
     </div>
     <p class="actions" style="margin-top:28px"><a class="button" href="security/">The full list, and what the design does not protect</a></p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="parts-title">
+  <div class="wrap">
+    <h2 id="parts-title">Pick your part</h2>
+    <ul class="grid">
+      <li class="card"><h3><a href="{{part:sdk}}">Bring a Circle into an app</a></h3><p>The SDK for Swift, Kotlin and Rust, a command line tool, and demo chats for iOS, Android and computers.</p></li>
+      <li class="card"><h3><a href="{{part:server}}">Run a server on your computer</a></h3><p>A local Delivery Service in Swift, and Circle Monitor for macOS to look inside.</p></li>
+      <li class="card"><h3><a href="{{part:protocol}}">Read the contract</a></h3><p>The protocol with its HTTP API, test vectors and 235 conformance cases.</p></li>
+      <li class="card"><h3><a href="{{part:cloudflare}}">See it on Workers</a></h3><p>An example of the same service with Cloudflare Workers and Durable Objects.</p></li>
+    </ul>
   </div>
 </section>

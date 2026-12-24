@@ -24,8 +24,10 @@ import frame  # noqa: E402
 
 H = html.escape
 BASE = "/CirclePost/"
-PAGES = {"index": "", "tour": "tour/", "security": "security/", "status": "status/", "404": None}
+PAGES = {"index": "", "playground": "playground/", "tour": "tour/", "security": "security/", "status": "status/", "404": None}
 SPEC = json.loads((ROOT / "sources.json").read_text())["specification"]
+APP = ROOT / "Apps/CirclePostPlayground"
+PLAYGROUND = json.loads((ROOT / "recordings/playground.json").read_text(encoding="utf-8"))
 TOUR = json.loads((ROOT / "recordings/tour.json").read_text())
 WHO = {"server": "Server", "anna": "Anna", "eva": "Eva"}
 
@@ -89,6 +91,64 @@ def phone(x, y):
             f'<rect class="fill" x="{x - 10}" y="{y + 4}" width="20" height="9" rx="4.5"/>')
 
 
+def picture(name, alt, root="../", lazy=True):
+    """A picture of the app, in light and dark. The files lie next to the app."""
+    light = APP / f"Docs/images/{name}-light.webp"
+    assert light.is_file() and light.with_name(f"{name}-dark.webp").is_file(), name
+    data = light.read_bytes()
+    assert data[12:16] == b"VP8 "
+    width, height = (int.from_bytes(data[i:i + 2], "little") & 0x3FFF for i in (26, 28))
+    return (f'<figure class="shot"><picture><source media="(prefers-color-scheme: dark)" srcset="{root}images/{name}-dark.webp">'
+            f'<img src="{root}images/{name}-light.webp" width="{width}" height="{height}" alt="{H(alt)}"{" loading=lazy" if lazy else ""}></picture></figure>')
+
+
+def app_commands():
+    """The commands to build the app, as its README has them."""
+    commands = re.search(r"```bash\n(.*?)\n```", (APP / "README.md").read_text(encoding="utf-8"), re.S)[1]
+    typed = "\n".join(f'<span class="typed">$ {H(line)}</span>' for line in commands.splitlines())
+    return ('<div class="panel"><header><span>Terminal</span><button class="copy" type="button" data-copy="build-commands" hidden aria-label="Copy the commands">Copy</button></header>'
+            f'<pre tabindex="0" aria-label="Commands to build the app"><code>{typed}</code></pre><pre id="build-commands" hidden>{H(commands)}</pre></div>')
+
+
+# What a scenario is about. The steps below it come from the recording.
+ABOUT = {
+    "formCircle": "How three people become a Circle, and why the server refuses the first requests.",
+    "chat": "One message from both sides: text for the members, bytes for the server.",
+    "severalCircles": "One person in two Circles has two IDs.",
+    "offlineAndBack": "What happens to messages while somebody has no connection.",
+    "sendAtTheSameTime": "Three people write at once, and still everybody reads the same order.",
+    "restartServer": "The server stops and starts, and the chat goes on.",
+    "messagesExpire": "The clock jumps ahead, and somebody was away too long.",
+    "changeKey": "A member gets a new key and stays the same member.",
+    "leaveCircle": "One person leaves, and the Circle closes for all.",
+}
+
+
+def scenarios():
+    """Every recorded scenario as a tab. Without the script all are visible."""
+    tours = PLAYGROUND["scenarios"]
+    assert [t["id"] for t in tours] == list(ABOUT), "a scenario has no introduction in build.py"
+    tabs, panels = [], []
+    for tour in tours:
+        name = "scenario-" + re.sub(r"[A-Z]", lambda m: "-" + m[0].lower(), tour["id"])
+        tabs.append(f'<a id="{name}-tab" href="#{name}">{H(tour["title"])}</a>')
+        steps = []
+        for step in tour["steps"]:
+            item = f'<p>{H(step["sentence"])}</p>'
+            if message := step.get("message"):
+                item += (f'<dl class="sealed"><dt>{H(message["from"])} writes</dt><dd>{H(message["text"])}</dd>'
+                         f'<dt>The server gets</dt><dd>{message["bytes"]} bytes: <code>… {H(message["end"])}</code></dd></dl>')
+            # Most scenarios begin with a new Circle. The first one shows how that looks in the log.
+            if step["requests"] and (steps or tour is tours[0]):
+                item += '<p class="logged">In the log: ' + " · ".join(
+                    f'{H(r["member"])}, {H(r["request"])} <code>{r["status"]}{" " + H(r["code"].removeprefix("circlepost.")) if "code" in r else ""}</code>'
+                    + (f' × {r["times"]}' if r["times"] > 1 else "") for r in step["requests"]) + "</p>"
+            steps.append(f"<li>{item}</li>")
+        shot = picture(f"scenario-{tour['id']}", f"The app during the scenario “{tour['title']}”") if (APP / f"Docs/images/scenario-{tour['id']}-light.webp").is_file() else ""
+        panels.append(f'<section id="{name}" class="card"><h3>{H(tour["title"])}</h3><p class="section-lead">{H(ABOUT[tour["id"]])}</p><ol class="said">{"".join(steps)}</ol>{shot}</section>')
+    return f'<div class="tabs" aria-label="Scenarios">{"".join(tabs)}</div>\n' + "\n".join(panels)
+
+
 def fetch(part):
     if not part["published"]:
         return None
@@ -129,9 +189,9 @@ def main():
     minutes = max(1, round(TOUR.get("seconds", 0) / 60))
 
     def fill(match):
-        name, _, rest = match[1].partition("|")
+        field, _, rest = match[1].partition("|")
         values = rest.split("|") if rest else []
-        kind, _, value = name.partition(":")
+        kind, _, value = field.partition(":")
         match kind:
             case "phone": return phone(*values)
             case "part": return H(frame.href(value))
@@ -140,6 +200,13 @@ def main():
             case "commands": return steps.commands(*values)
             case "log": return steps.log()
             case "status": return status_table(args.fetch_status)
+            case "picture": return picture(value, *values, root=root, lazy=name != "index" and value != "window")
+            case "scenarios": return scenarios()
+            case "count": return ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve")[len(PLAYGROUND["scenarios"])]
+            case "Count": return fill(re.match(r"\{\{(.+?)\}\}", "{{count}}")).capitalize()
+            case "app-commands": return app_commands()
+            case "app-platform": return H(PLAYGROUND["platform"])
+            case "app-commit": return f'https://github.com/ThorFuchs/{value}/tree/{PLAYGROUND["commits"][value]}'
             case "platform": return H(TOUR["platform"])
             case "duration": return f"{minutes} minutes"
             case "recorded": return f'https://github.com/ThorFuchs/{value}/tree/{TOUR["commits"][value]}'
@@ -147,11 +214,11 @@ def main():
         raise ValueError(f"unknown field {match[0]}")
 
     for name, directory in PAGES.items():
+        # A 404 page appears at any depth, so its addresses are absolute.
+        root = BASE if directory is None else "../" if directory else "./"
         text = (ROOT / "pages" / f"{name}.html").read_text(encoding="utf-8")
         meta = dict(re.findall(r"<!-- (title|description): (.*?) -->\n", text))
         body = re.sub(r"\{\{(.+?)\}\}", fill, re.sub(r"<!-- (title|description): .*? -->\n", "", text))
-        # A 404 page appears at any depth, so its addresses are absolute.
-        root = BASE if directory is None else "../" if directory else "./"
         page = f'''<!doctype html>
 <html lang="en">
 <head>
@@ -166,7 +233,7 @@ def main():
 <script src="{root}site.js" defer></script>
 </head>
 <body>
-{frame.header("status" if name == "status" else "home", root)}
+{frame.header(name if name in frame.HOME else "home", root)}
 {frame.preview("home", commit)}
 <main id="main">
 {body}</main>
@@ -181,6 +248,10 @@ def main():
     for name in ("site.css", "site.js", "icon.svg"):
         shutil.copy(ROOT / "frame" / name, out / name)
     shutil.copy(ROOT / "recordings/tour.json", out / "tour/tour.json")
+    shutil.copy(ROOT / "recordings/playground.json", out / "playground/recording.json")
+    (out / "images").mkdir()
+    for used in sorted(set(re.findall(r"images/([\w-]+\.webp)", "".join(p.read_text(encoding="utf-8") for p in out.rglob("*.html"))))):
+        shutil.copy(APP / "Docs/images" / used, out / "images" / used)
     (out / "build-info.json").write_text(json.dumps({"part": "home", "commit": commit, "preview": True, "tour": TOUR["commits"],
                                                      "tourComplete": TOUR["complete"]}, indent=2) + "\n")
     (out / ".nojekyll").touch()
