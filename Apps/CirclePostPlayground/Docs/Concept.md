@@ -52,7 +52,7 @@ Each runs step by step, explains every step in one sentence and leaves the app u
 | Scenario | What it shows |
 |---|---|
 | Offline and back | Missed messages arrive. A message written offline stays "not sent" until it is sent again. |
-| Lost answer | The connection breaks after the server stored a message. The same bytes go out again, and the message is there only once. |
+| An answer gets lost | The connection breaks after the server stored a message. The same bytes go out again, and the message is there only once. |
 | Send at the same time | The server decides one order, and everyone sees it. It refuses what comes too late, and the SDK tries again. |
 | Restart the server | The chat goes on |
 | Messages expire | The clock jumps past the retention time. Somebody who was away too long learns that messages are missing. |
