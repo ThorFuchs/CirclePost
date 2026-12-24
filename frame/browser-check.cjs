@@ -56,10 +56,10 @@ const server = http.createServer((request, response) => {
         assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Protocol');
         await page.keyboard.press('Escape');
         assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-        await toggle.blur();
       }
     }
     await page.evaluate(() => scrollTo(0, 0));
+    await page.evaluate(() => document.activeElement.blur());
     // The top is enough of a long reference page.
     const height = Math.min(await page.evaluate(() => document.documentElement.scrollHeight), 6500);
     await page.setViewportSize({ width, height });
