@@ -139,7 +139,11 @@ struct ChatWindow: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let problem = chat.problem { Problem(text: problem.text(language)) }
+            if let notice = chat.notice {
+                Text(notice.text(language)).font(.callout).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
+            } else if let problem = chat.problem {
+                Problem(text: problem.text(language))
+            }
             HStack {
                 TextField(language("Message as \(person.name)", de: "Nachricht als \(person.name)"), text: $draft)
                     .textFieldStyle(.roundedBorder)
@@ -151,6 +155,7 @@ struct ChatWindow: View {
                     .font(.title2)
                     .disabled(draft.isEmpty)
             }
+            .disabled(!chat.canWrite)
         }
         .padding(12)
     }
