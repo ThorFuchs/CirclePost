@@ -13,14 +13,22 @@ public final class Person: Identifiable {
     public private(set) var isOnline = true
     public nonisolated let device: ChatDevice
     public nonisolated let network: PersonNetwork
+    private nonisolated let clock: SharedClock
 
-    init(id: Int, name: String, directory: URL, network: PersonNetwork) throws {
+    init(id: Int, name: String, directory: URL, network: PersonNetwork, clock: SharedClock) throws {
         self.id = id
         self.name = name
         self.network = network
+        self.clock = clock
         device = try ChatDevice(
             directory: directory, keys: InMemoryAuthorizationKeyStore(),
-            makeClient: { CirclePostClient(origin: try DeliveryOrigin($0), transport: network) })
+            makeClient: { CirclePostClient(origin: try DeliveryOrigin($0), transport: network, clock: { clock.now }) },
+            clock: { UInt64(clock.now) })
+    }
+
+    /// Asks the server what it offers, as any client may.
+    func capabilities(of origin: String) async throws -> Capabilities {
+        try await CirclePostClient(origin: try DeliveryOrigin(origin), transport: network, clock: { [clock] in clock.now }).capabilities()
     }
 
     func setOnline(_ online: Bool) {

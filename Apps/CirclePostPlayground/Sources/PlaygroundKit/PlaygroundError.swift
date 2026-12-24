@@ -16,6 +16,14 @@ public enum PlaygroundError: Error, Equatable {
     case formationStopped(String)
     case circleNotActive
     case messageCannotBeSentAgain
+    case leavingUnconfirmed(String)
+    /// The detail comes from the server and may be German.
+    case serverFailed(String)
+    /// A step of a scenario did not end as it should.
+    case unexpectedOutcome
+    /// The SDK checks new keys against the clock of the computer, whatever
+    /// clock it is given (ThorFuchs/CirclePost-SDK#32).
+    case clockIsAhead
 
     public var phrase: Phrase {
         switch self {
@@ -45,6 +53,17 @@ public enum PlaygroundError: Error, Equatable {
         case .messageCannotBeSentAgain:
             Phrase("Only an own message that was not sent can be sent again.",
                    de: "Nur eine eigene, nicht gesendete Nachricht kann erneut gesendet werden.")
+        case let .leavingUnconfirmed(reason):
+            Phrase("The server has not confirmed yet that this person left: \(reason). Try again.",
+                   de: "Der Server hat das Verlassen noch nicht bestätigt: \(reason). Versuche es noch einmal.")
+        case let .serverFailed(detail):
+            Phrase("The server could not do this: \(detail)", de: "Der Server konnte das nicht: \(detail)")
+        case .clockIsAhead:
+            Phrase("After a jump of the clock no new Circle can be formed here, because the SDK checks new keys against the clock of this computer.",
+                   de: "Nach einem Sprung der Uhr lässt sich hier kein neuer Circle bilden, weil das SDK neue Schlüssel mit der Uhr dieses Computers prüft.")
+        case .unexpectedOutcome:
+            Phrase("This step did not end as expected. The chat windows and the log show what happened.",
+                   de: "Dieser Schritt endete anders als erwartet. Chatfenster und Protokoll zeigen, was passiert ist.")
         }
     }
 }

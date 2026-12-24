@@ -59,6 +59,39 @@ public final class PersonChat: Identifiable {
         }
     }
 
+    /// Replaces the key with which this person signs requests in this Circle.
+    /// The member ID stays.
+    public func changeKey() async {
+        await perform {
+            _ = try await self.chat.member.rotateKey()
+            try await self.chat.refresh()
+        }
+    }
+
+    /// Leaves, which closes the Circle for everybody.
+    public func leave() async {
+        await perform {
+            if case let .pending(reason, _) = try await self.chat.leave() { throw PlaygroundError.leavingUnconfirmed(reason) }
+        }
+    }
+
+    /// Whether this person can still write here.
+    public var canWrite: Bool { state.map { !$0.closed && !$0.leaving && $0.blocked == nil && !$0.historyIncomplete } ?? true }
+
+    /// Why nothing can be written here any more.
+    public var notice: Phrase? {
+        guard let state else { return nil }
+        if state.historyIncomplete || state.blocked != nil {
+            return Phrase("\(person.name) was away too long. Messages in between are deleted, so this chat stops here for good. If the Circle is closed later, \(person.name) will not see it. A new Circle helps.",
+                          de: "\(person.name) war zu lange weg. Nachrichten dazwischen sind gelöscht, deshalb endet dieser Chat hier für immer. Wird der Circle später geschlossen, sieht \(person.name) das nicht. Ein neuer Circle hilft.")
+        }
+        if state.closed {
+            return Phrase("This Circle is closed. The messages stay readable, but nobody can write any more.",
+                          de: "Dieser Circle ist geschlossen. Die Nachrichten bleiben lesbar, aber niemand kann mehr schreiben.")
+        }
+        return nil
+    }
+
     private func perform(_ work: @MainActor () async throws -> Void) async {
         await turn.run {
             do {

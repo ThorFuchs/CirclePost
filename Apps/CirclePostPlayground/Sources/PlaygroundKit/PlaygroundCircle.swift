@@ -39,6 +39,8 @@ public final class PlaygroundCircle: Identifiable {
 
     /// Who has this member ID in this Circle.
     public func person(memberID: String) -> Person? { people[memberID] }
+    /// Whether somebody here has seen that the Circle is closed.
+    public var isClosed: Bool { chats.contains { $0.state?.closed == true } }
     public func memberID(of person: Person) -> String? { people.first { $0.value === person }?.key }
     public func chat(of person: Person) -> PersonChat? { chats.first { $0.person === person } }
 
@@ -81,9 +83,15 @@ public final class PlaygroundCircle: Identifiable {
         stage = .activating
     }
 
+    /// The invited people ask once, before the inviting person has created the
+    /// Circle at the server. The server refuses them, and their SDKs ask again
+    /// later.
+    func confirmTooEarly() async throws {
+        guard let formationID else { throw PlaygroundError.circleNotActive }
+        for member in members.dropFirst() { _ = try await member.device.activate(formationID, maxWait: 0) }
+    }
+
     /// Everybody confirms the Circle at the server and waits for the others.
-    /// The first requests may come before the Circle exists there; the server
-    /// refuses them and the SDK asks again.
     func activate(within patience: Duration) async throws {
         guard let formationID else { throw PlaygroundError.circleNotActive }
         stage = .activating
