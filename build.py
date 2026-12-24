@@ -116,21 +116,25 @@ ABOUT = {
     "chat": "One message from both sides: text for the members, bytes for the server.",
     "severalCircles": "One person in two Circles has two IDs.",
     "offlineAndBack": "What happens to messages while somebody has no connection.",
+    "lostAnswer": "The server has the message, but its answer never arrives.",
     "sendAtTheSameTime": "Three people write at once, and still everybody reads the same order.",
     "restartServer": "The server stops and starts, and the chat goes on.",
     "messagesExpire": "The clock jumps ahead, and somebody was away too long.",
+    "strangerAsks": "Somebody who is not a member tries to read a Circle.",
     "changeKey": "A member gets a new key and stays the same member.",
     "leaveCircle": "One person leaves, and the Circle closes for all.",
 }
 
 
 def scenarios():
-    """Every recorded scenario as a tab. Without the script all are visible."""
+    """Every recorded scenario as a tab, in the groups of the app. Without the
+    script all are visible."""
     tours = PLAYGROUND["scenarios"]
     assert [t["id"] for t in tours] == list(ABOUT), "a scenario has no introduction in build.py"
-    tabs, panels = [], []
+    groups = {}
     for tour in tours:
         name = "scenario-" + re.sub(r"[A-Z]", lambda m: "-" + m[0].lower(), tour["id"])
+        tabs, panels = groups.setdefault(tour["group"], ([], []))
         tabs.append(f'<a id="{name}-tab" href="#{name}">{H(tour["title"])}</a>')
         steps = []
         for step in tour["steps"]:
@@ -145,8 +149,9 @@ def scenarios():
                     + (f' × {r["times"]}' if r["times"] > 1 else "") for r in step["requests"]) + "</p>"
             steps.append(f"<li>{item}</li>")
         shot = picture(f"scenario-{tour['id']}", f"The app during the scenario “{tour['title']}”") if (APP / f"Docs/images/scenario-{tour['id']}-light.webp").is_file() else ""
-        panels.append(f'<section id="{name}" class="card"><h3>{H(tour["title"])}</h3><p class="section-lead">{H(ABOUT[tour["id"]])}</p><ol class="said">{"".join(steps)}</ol>{shot}</section>')
-    return f'<div class="tabs" aria-label="Scenarios">{"".join(tabs)}</div>\n' + "\n".join(panels)
+        panels.append(f'<section id="{name}" class="card"><h4 style="margin-top:0">{H(tour["title"])}</h4><p class="section-lead">{H(ABOUT[tour["id"]])}</p><ol class="said">{"".join(steps)}</ol>{shot}</section>')
+    return "\n".join(f'<h3 style="margin-top:44px">{H(group)}</h3>\n<div class="tabs" aria-label="{H(group)}">{"".join(tabs)}</div>\n' + "\n".join(panels)
+                     for group, (tabs, panels) in groups.items())
 
 
 def fetch(part):
