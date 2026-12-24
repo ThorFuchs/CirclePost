@@ -7,22 +7,26 @@ struct ContentView: View {
     @FocusState private var focus: Desk.Focus?
 
     var body: some View {
-        NavigationSplitView {
-            Sidebar(desk: desk).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
-        } detail: {
-            HSplitView {
-                VStack(spacing: 0) {
-                    if let scenario = desk.scenario { ScenarioBar(desk: desk, run: scenario) }
-                    ChatArea(desk: desk, focus: $focus)
+        // The footer stands below the split view: as a safe area inset it would
+        // cover the lower edge of both panes.
+        VStack(spacing: 0) {
+            NavigationSplitView {
+                Sidebar(desk: desk).navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+            } detail: {
+                HSplitView {
+                    VStack(spacing: 0) {
+                        if let scenario = desk.scenario { ScenarioBar(desk: desk, run: scenario) }
+                        ChatArea(desk: desk, focus: $focus)
+                    }
+                    .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+                    ServerPanel(desk: desk, focus: $focus).frame(minWidth: 500, idealWidth: 520, maxWidth: 760, maxHeight: .infinity)
                 }
-                .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
-                ServerPanel(desk: desk, focus: $focus).frame(minWidth: 430, idealWidth: 520, maxWidth: 760, maxHeight: .infinity)
+                .background(Color.wash)
             }
-            .background(Color.wash)
+            footer
         }
         .foregroundStyle(Color.ink)
         .toolbar { toolbar }
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
         .sheet(isPresented: $desk.isChoosingMembers) { NewCircleSheet(desk: desk) }
         .alert(language("That did not work", de: "Das hat nicht geklappt"),
                isPresented: Binding(get: { desk.alert != nil }, set: { if !$0 { desk.alert = nil } })) {
@@ -30,7 +34,7 @@ struct ContentView: View {
         } message: {
             Text(desk.alert?.text(language) ?? "")
         }
-        .frame(minWidth: 1040, minHeight: 600)
+        .frame(minWidth: 1120, minHeight: 600)
         .task { await desk.start() }
         .onChange(of: language, initial: true) { desk.use(language) }
         .onChange(of: desk.focus) { _, wanted in
@@ -92,7 +96,8 @@ struct Sidebar: View {
     private var playground: Playground { desk.playground }
 
     var body: some View {
-        List(selection: $desk.circleID) {
+        // A click on empty space keeps the chosen Circle.
+        List(selection: Binding(get: { desk.circleID }, set: { if let id = $0 { desk.circleID = id } })) {
             Section("Circles") {
                 if playground.circles.isEmpty {
                     Text(language("None yet", de: "Noch keine")).foregroundStyle(Color.muted)
@@ -102,7 +107,7 @@ struct Sidebar: View {
                 }
             }
             Section {
-                ForEach(playground.people) { PersonRow(desk: desk, person: $0) }
+                ForEach(playground.people) { PersonRow(desk: desk, person: $0).selectionDisabled() }
             } header: {
                 HStack {
                     Text(language("People", de: "Personen"))

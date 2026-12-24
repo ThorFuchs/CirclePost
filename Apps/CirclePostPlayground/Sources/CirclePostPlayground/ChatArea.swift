@@ -53,7 +53,8 @@ struct ChatArea: View {
     private func grid(_ circle: PlaygroundCircle) -> some View {
         GeometryReader { area in
             let gap: CGFloat = 14
-            let columns = min(circle.chats.count, max(1, Int((area.size.width - gap) / 280)), circle.chats.count > 4 ? 4 : 2)
+            // 250 points per chat, so that two fit next to each other at the default size.
+            let columns = min(circle.chats.count, max(1, Int((area.size.width - gap) / (250 + gap))), circle.chats.count > 4 ? 4 : 2)
             let rows = (circle.chats.count + columns - 1) / columns
             let height = max(250, (area.size.height - gap * CGFloat(rows + 1)) / CGFloat(rows))
             ScrollView {
@@ -86,9 +87,10 @@ struct ChatWindow: View {
     let chat: PersonChat
     var focus: FocusState<Desk.Focus?>.Binding
     @Environment(\.language) private var language
-    @State private var draft = ""
 
     private var person: Person { chat.person }
+    private var draftKey: Desk.DraftKey { .init(circleID: chat.circleID, personID: person.id) }
+    private var draft: String { desk.drafts[draftKey] ?? "" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -121,19 +123,25 @@ struct ChatWindow: View {
     }
 
     private var messages: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                ForEach(chat.lines) { line in
-                    Bubble(line: line, sender: line.sender.flatMap(circle.person(memberID:)), isFollowed: isFollowed(line)) {
-                        if let sequence = line.sequence { desk.followed = .message(circleID: chat.circleID, sequence: sequence) }
-                    } sendAgain: {
-                        desk.sendAgain(line, as: person, in: circle)
+        ScrollViewReader { place in
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(chat.lines) { line in
+                        Bubble(line: line, sender: line.sender.flatMap(circle.person(memberID:)), isFollowed: isFollowed(line)) {
+                            if let sequence = line.sequence { desk.followed = .message(circleID: chat.circleID, sequence: sequence) }
+                        } sendAgain: {
+                            desk.sendAgain(line, as: person, in: circle)
+                        }
                     }
                 }
+                .padding(12)
+                .id("messages")
             }
-            .padding(12)
+            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.top, for: .alignment)
+            // The anchor alone stays at the top when the messages outgrow the window.
+            .onChange(of: chat.lines.last) { place.scrollTo("messages", anchor: .bottom) }
         }
-        .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .frame(maxHeight: .infinity)
     }
 
@@ -145,7 +153,7 @@ struct ChatWindow: View {
                 Problem(text: problem.text(language))
             }
             HStack {
-                TextField(language("Message as \(person.name)", de: "Nachricht als \(person.name)"), text: $draft)
+                TextField(language("Message as \(person.name)", de: "Nachricht als \(person.name)"), text: Binding(get: { draft }, set: { desk.drafts[draftKey] = $0 }))
                     .textFieldStyle(.roundedBorder)
                     .focused(focus, equals: .chat(person.id))
                     .onSubmit(send)
@@ -163,7 +171,7 @@ struct ChatWindow: View {
     private func send() {
         guard !draft.isEmpty else { return }
         desk.send(draft, as: person, in: circle)
-        draft = ""
+        desk.drafts[draftKey] = nil
     }
 
     private func isFollowed(_ line: ChatLine) -> Bool {

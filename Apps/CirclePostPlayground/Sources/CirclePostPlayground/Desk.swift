@@ -20,6 +20,11 @@ final class Desk {
         case message(circleID: String, sequence: UInt64)
     }
 
+    struct DraftKey: Hashable {
+        let circleID: String
+        let personID: Person.ID
+    }
+
     /// The playground of the person at the screen.
     private let own = Playground()
     private(set) var scenario: ScenarioRun?
@@ -35,6 +40,9 @@ final class Desk {
     /// The person in front when the chats are tabs.
     var personID: Person.ID?
     var followed: Followed?
+    /// What stands in the message fields. It outlives a change of tab, layout
+    /// or Circle.
+    var drafts: [DraftKey: String] = [:]
     var isChoosingMembers = false
     /// Where the keyboard should go. The window clears it.
     var focus: Focus?

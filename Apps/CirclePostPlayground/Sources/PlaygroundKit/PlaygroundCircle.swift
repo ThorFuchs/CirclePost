@@ -17,7 +17,11 @@ public final class PlaygroundCircle: Identifiable {
         case interrupted(Phrase)
     }
 
-    public nonisolated let id: Int
+    /// A type of its own: people have plain numbers, and the sidebar shows both
+    /// in one list, where equal IDs would be one selection.
+    public struct ID: Hashable, Sendable { let number: Int }
+
+    public nonisolated let id: ID
     public internal(set) var name: String
     /// Fixed for the life of the Circle. The first one invited the others.
     public let members: [Person]
@@ -32,7 +36,7 @@ public final class PlaygroundCircle: Identifiable {
     private var people: [String: Person] = [:]
 
     init(id: Int, name: String, members: [Person]) {
-        self.id = id
+        self.id = ID(number: id)
         self.name = name
         self.members = members
     }

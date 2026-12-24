@@ -33,7 +33,7 @@ struct ServerPanel: View {
             counter("\(counters.circles)", "Circles")
             counter("\(counters.requests)", language("requests", de: "Anfragen"))
             counter("\(counters.stored)", language("stored", de: "gespeichert"))
-            counter(counters.bytes.formatted(.byteCount(style: .binary).locale(locale)), language("encrypted", de: "verschlüsselt"))
+            counter(counters.bytes.formatted(.byteCount(style: .binary, spellsOutZero: false).locale(locale)), language("encrypted", de: "verschlüsselt"))
         }
     }
 
@@ -51,31 +51,37 @@ struct ServerPanel: View {
     }
 
     private var log: some View {
-        Table(desk.playground.log, selection: Binding(
-            get: { desk.followedLine?.id },
-            set: { desk.followed = $0.map(Desk.Followed.line) })) {
-            TableColumn(language("Time", de: "Zeit")) { line in
-                Text(line.time, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)).monospacedDigit()
+        ScrollViewReader { place in
+            // A table starts with the ideal widths even where they do not fit, so
+            // these are the smallest ones. It widens its columns by itself.
+            Table(desk.playground.log, selection: Binding(
+                get: { desk.followedLine?.id },
+                set: { desk.followed = $0.map(Desk.Followed.line) })) {
+                TableColumn(language("Time", de: "Zeit")) { line in
+                    Text(line.time, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)).monospacedDigit()
+                }
+                .width(62)
+                TableColumn("Circle") { IDCell(id: $0.circle.id, name: desk.showsNames ? $0.circle.known?.name : nil) }
+                    .width(min: 80, ideal: 80)
+                TableColumn(language("Member", de: "Mitglied")) { line in
+                    IDCell(id: line.person.id, name: desk.showsNames ? line.person.known?.name : nil)
+                }
+                .width(min: 80, ideal: 80)
+                TableColumn(language("Request", de: "Anfrage")) { Text($0.operation.text(language)) }
+                    .width(min: 66, ideal: 66)
+                TableColumn("Status") { line in
+                    Text("\(line.status)").fontWeight(.semibold).foregroundStyle(line.isRefused ? Color.fail : Color.good)
+                }
+                .width(46)
+                TableColumn(language("No.", de: "Nr.")) { Text($0.sequence.map(String.init) ?? "") }
+                    .width(30)
             }
-            .width(62)
-            TableColumn("Circle") { IDCell(id: $0.circle.id, name: desk.showsNames ? $0.circle.known?.name : nil) }
-                .width(min: 80, ideal: 105)
-            TableColumn(language("Member", de: "Mitglied")) { line in
-                IDCell(id: line.person.id, name: desk.showsNames ? line.person.known?.name : nil)
-            }
-            .width(min: 80, ideal: 105)
-            TableColumn(language("Request", de: "Anfrage")) { Text($0.operation.text(language)) }
-                .width(min: 66, ideal: 80)
-            TableColumn("Status") { line in
-                Text("\(line.status)").fontWeight(.semibold).foregroundStyle(line.isRefused ? Color.fail : Color.good)
-            }
-            .width(46)
-            TableColumn(language("No.", de: "Nr.")) { Text($0.sequence.map(String.init) ?? "") }
-                .width(30)
+            .focused(focus, equals: .log)
+            .frame(minHeight: 160)
+            .accessibilityLabel(language("Server log", de: "Serverprotokoll"))
+            // The line of a followed message may be far down.
+            .onChange(of: desk.followedLine?.id) { _, id in if let id { place.scrollTo(id) } }
         }
-        .focused(focus, equals: .log)
-        .frame(minHeight: 160)
-        .accessibilityLabel(language("Server log", de: "Serverprotokoll"))
     }
 
     @ViewBuilder private var detail: some View {
