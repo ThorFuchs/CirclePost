@@ -90,7 +90,7 @@ class Site:
             token = tokens[i]
             panels += 1
             if not token.info:
-                return f'<div class="panel"><pre tabindex="0" aria-label="Diagram"><code>{H(token.content.rstrip())}</code></pre></div>\n'
+                return f'<div class="panel"><pre class="diagram" tabindex="0" aria-label="Diagram"><code>{H(token.content.rstrip())}</code></pre></div>\n'
             label = LABELS.get(token.info, token.info)
             copy = (f'<button class="copy" type="button" data-copy="code-{panels}" hidden aria-label="Copy these commands">Copy</button>' if token.info == "bash" else "")
             return (f'<div class="panel"><header><span>{H(label)}</span>{copy}</header>'

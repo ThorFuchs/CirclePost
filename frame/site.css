@@ -193,6 +193,7 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 .guide h3 { margin-top: 32px; }
 .guide article img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
 .guide blockquote { margin: 20px 0; padding: 2px 20px; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 12px 12px 0; }
+.panel pre.diagram { white-space: pre; }
 .guide .panel { margin: 16px 0; }
 .guide .facts-table { margin-top: 8px; }
 .guide li { margin: 6px 0; }
