@@ -1,6 +1,6 @@
 # CirclePost start page
 
-This repository holds the start page of CirclePost, the guided tour, the status page, and the frame that all CirclePost sites share. It contains no protocol text and no product code:
+This repository holds the [start page of CirclePost](https://thorfuchs.github.io/CirclePost/), the guided tour, the status page, and the frame that all CirclePost sites share. It contains no protocol text and no product code:
 
 | Repository | Content |
 |---|---|
