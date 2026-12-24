@@ -253,8 +253,9 @@ struct PlaygroundTests {
 
     @Test func quickClicksAddEveryPersonOnce() async throws {
         try await withPlayground(people: 2) { playground in
-            async let first: Void = playground.setPeople(count: 4)
-            async let second: Void = playground.setPeople(count: 4)
+            // The same count each time, because nothing says which begins first.
+            async let first: Void = playground.setPeople(count: 5)
+            async let second: Void = playground.setPeople(count: 5)
             async let third: Void = playground.setPeople(count: 5)
             _ = try await (first, second, third)
             #expect(playground.people.map(\.id) == Array(0..<5))
