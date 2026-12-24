@@ -1,0 +1,36 @@
+<!-- title: What the server can and cannot see · CirclePost -->
+<!-- description: What a CirclePost server learns about a Circle, what it cannot read, and what the design does not protect. -->
+<div class="wrap page">
+  <h1>What the server can and cannot see</h1>
+  <p class="lead">This page sums up edition {{edition}} of the protocol. Every line links to the text that decides. An independent security review has not taken place.</p>
+  <div class="pair">
+    <section class="card" aria-labelledby="can"><h2 id="can">Can see</h2>
+      <ul class="plain">
+        <li>That a Circle exists, how many members it has, and a random ID and a public key for each member. <a href="{{spec:profiles/CP-FP-001-circle-formation.md#61-provision}}">CP-FP-001 §6.1</a></li>
+        <li>Which member of the Circle sent a message, when it was stored, its size and its position in the log. <a href="{{spec:CP-0001-circlepost-protocol.md#23-ordering}}">CP-0001 §2.3</a></li>
+        <li>When a device asks for messages, and after which position. <a href="{{spec:CP-0001-circlepost-protocol.md#11-definitions}}">CP-0001 §1.1, Cursor</a></li>
+        <li>The outer frame of an MLS message, which carries no content or identity. <a href="{{spec:THREAT-MODEL.md#16-oi-10-circle-mls-client-profile}}">Threat model §16</a></li>
+        <li>Network metadata. Whoever runs a server can draw conclusions from it, also about who belongs to several Circles. <a href="{{spec:CP-0001-circlepost-protocol.md#12-identity-boundaries}}">CP-0001 §1.2</a></li>
+      </ul>
+    </section>
+    <section class="card" aria-labelledby="cannot"><h2 id="cannot">Cannot see</h2>
+      <ul class="plain">
+        <li>What a message says. The server stores the encrypted bytes unchanged. <a href="{{spec:CP-0001-circlepost-protocol.md#22-delivery-service-boundary}}">CP-0001 §2.2</a></li>
+        <li>The private keys and the group's secrets. They stay on the devices. <a href="{{spec:CP-0001-circlepost-protocol.md#22-delivery-service-boundary}}">CP-0001 §2.2</a></li>
+        <li>Who the members are. The protocol asks for no account, e-mail address or phone number, and the record with the members' names stays between the devices. <a href="{{spec:THREAT-MODEL.md#8-oi-02-formation-specific-security-review}}">Threat model §8</a></li>
+        <li>The code that two devices use for pairing. It goes from person to person. <a href="{{spec:profiles/CP-PC-001-direct-code-pairing.md#2-code}}">CP-PC-001 §2</a></li>
+      </ul>
+    </section>
+  </div>
+  <section aria-labelledby="limits">
+    <h2 id="limits" style="margin-top:56px">What the design does not protect</h2>
+    <ul class="plain">
+      <li><strong>Anonymity.</strong> CirclePost does not claim to hide activity from the server, from push services or from somebody who watches the network. <a href="{{spec:CP-0001-circlepost-protocol.md#77-privacy-and-token-handling}}">CP-0001 §7.7</a></li>
+      <li><strong>A dishonest server.</strong> It can delay or hold back the newest messages, or show members different logs. Members cannot detect that with this protocol. <a href="{{spec:THREAT-MODEL.md#53-integrity-and-ordering}}">Threat model §5.3</a></li>
+      <li><strong>A compromised device.</strong> Whoever controls a member's device reads what that member reads. <a href="{{spec:THREAT-MODEL.md#58-endpoint-compromise}}">Threat model §5.8</a></li>
+      <li><strong>Copies.</strong> Closing a Circle deletes nothing on the members' devices. <a href="{{spec:THREAT-MODEL.md#58-endpoint-compromise}}">Threat model §5.8</a></li>
+      <li><strong>A dishonest organiser.</strong> The others rely on the person who starts the Circle to pair with the right people. <a href="{{spec:THREAT-MODEL.md#8-oi-02-formation-specific-security-review}}">Threat model §8</a></li>
+    </ul>
+    <p class="actions" style="margin-top:28px"><a class="button" href="{{spec:THREAT-MODEL.md}}">Read the threat model</a> <a class="button" href="../status/">What is checked so far</a></p>
+  </section>
+</div>

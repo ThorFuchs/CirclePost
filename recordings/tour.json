@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "complete": true,
+  "commits": {
+    "CirclePost-SDK": "1d3c016b60c3b81520444458ef041dc7aabbec6e",
+    "CirclePost-Server": "03f1f676935b921972153e8ce8641905f2578147"
+  },
+  "platform": "Linux x86_64",
+  "swift": "Swift version 6.4.3 (swift-6.4.3-RELEASE)",
+  "cargo": "cargo 1.97.0 (c980f4866 2026-06-30)",
+  "seconds": 255,
+  "steps": [
+    {
+      "terminal": "server",
+      "command": "git clone https://github.com/ThorFuchs/CirclePost-Server.git",
+      "output": ""
+    },
+    {
+      "terminal": "server",
+      "command": "swift build --package-path CirclePost-Server/server --product circle-provider",
+      "output": "Build complete! (147.56 secs)"
+    },
+    {
+      "terminal": "anna",
+      "command": "git clone https://github.com/ThorFuchs/CirclePost-SDK.git",
+      "output": ""
+    },
+    {
+      "terminal": "anna",
+      "command": "cargo build --locked -p circlepost-cli --manifest-path CirclePost-SDK/rust/Cargo.toml",
+      "output": "Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 11s"
+    },
+    {
+      "terminal": "anna",
+      "command": "export PATH=\"$PWD/CirclePost-SDK/rust/target/debug:$PATH\" CIRCLEPOST_HOME=\"$PWD/profiles\"",
+      "output": ""
+    },
+    {
+      "terminal": "anna",
+      "command": "circlepost-cli -p anna profile create --label Anna --server https://delivery.example:8443 --loopback-port 8080 --keys plain-file",
+      "output": "Created the profile 'anna'."
+    },
+    {
+      "terminal": "eva",
+      "command": "export PATH=\"$PWD/CirclePost-SDK/rust/target/debug:$PATH\" CIRCLEPOST_HOME=\"$PWD/profiles\"",
+      "output": ""
+    },
+    {
+      "terminal": "eva",
+      "command": "circlepost-cli -p eva profile create --label Eva --server https://delivery.example:8443 --loopback-port 8080 --keys plain-file",
+      "output": "Created the profile 'eva'."
+    },
+    {
+      "terminal": "anna",
+      "command": "circlepost-cli -p anna circle new --via meeting Eva",
+      "output": "Code for Eva: W3H-3KM0-WD8W\nEva types it after 'circle join --via <this directory>'. It is valid for 30 minutes and for one attempt.\nDoes the other terminal show the digits 5631? [y/n] y\nEverybody has joined. Setting up the encryption …\nWaiting for the other members …\nRegistering the Circle with the server …\nThe Circle with Eva is active: ZO0lFquS"
+    },
+    {
+      "terminal": "eva",
+      "command": "circlepost-cli -p eva circle join --via meeting",
+      "output": "Code or invitation text from the other terminal: W3H-3KM0-WD8W\nWaiting for the other terminal …\nDigits to compare with the other terminal: 5631\nDo both terminals show the same digits, and do you want to join the Circle with Anna on https://delivery.example:8443? [y/n] y\nWaiting for the other members …\nRegistering the Circle with the server …\nThe Circle with Anna is active: ZO0lFquS"
+    },
+    {
+      "terminal": "anna",
+      "command": "circlepost-cli -p anna send \"Hello Eva\"",
+      "output": "Sent."
+    },
+    {
+      "terminal": "eva",
+      "command": "circlepost-cli -p eva pull",
+      "output": "Anna: Hello Eva"
+    },
+    {
+      "terminal": "eva",
+      "command": "circlepost-cli -p eva send \"Hello Anna\"",
+      "output": "Sent."
+    },
+    {
+      "terminal": "anna",
+      "command": "circlepost-cli -p anna pull",
+      "output": "Eva: Hello Anna"
+    },
+    {
+      "terminal": "anna",
+      "command": "circlepost-cli -p anna leave --yes",
+      "output": "You left. The Circle is closed for everybody."
+    },
+    {
+      "terminal": "eva",
+      "command": "circlepost-cli -p eva pull",
+      "output": ""
+    },
+    {
+      "terminal": "eva",
+      "command": "circlepost-cli -p eva circle list",
+      "output": "ZO0lFquS\tclosed\tAnna"
+    },
+    {
+      "terminal": "server",
+      "command": "CirclePost-Server/server/.build/debug/circle-provider --port 8080 --origin https://delivery.example:8443 --dir store --capabilities CirclePost-Server/vendor/circlepost-spec/capabilities-core.json",
+      "output": "{\"kind\":\"circlepost-s04-local-provider\",\"origin\":\"https://delivery.example:8443\",\"listen\":\"http://127.0.0.1:8080\",\"dir\":\"store\",\"conformance\":\"NOT_RUN\",\"deployment\":\"NONE\",\"implementation\":\"swift\"}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/formations/ZO0lFquSMYVd9IuC3n5b3w/activation\",\"status\":401,\"code\":\"circlepost.authentication_failed\"}\n{\"kind\":\"request\",\"method\":\"PUT\",\"target\":\"/v1/formations/ZO0lFquSMYVd9IuC3n5b3w\",\"status\":201}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/formations/ZO0lFquSMYVd9IuC3n5b3w/activation\",\"status\":202}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/formations/ZO0lFquSMYVd9IuC3n5b3w/activation\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/formations/ZO0lFquSMYVd9IuC3n5b3w/activation\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=0\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?atHead=0\",\"status\":201}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=0\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=0\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=1\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?atHead=1\",\"status\":201}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=1\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=1\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=2\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"POST\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/leave\",\"status\":200}\n{\"kind\":\"request\",\"method\":\"GET\",\"target\":\"/v1/circles/JxrGZ59okfSBiTNLfF-NHQ/messages?after=2\",\"status\":200}"
+    }
+  ]
+}
