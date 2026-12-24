@@ -148,8 +148,8 @@ private struct CircleRow: View {
             Spacer()
             switch circle.stage {
             case .inviting, .activating: ProgressView().controlSize(.small)
-            case .interrupted: Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.fail)
-            case .active: Text("\(circle.members.count)").foregroundStyle(Color.muted).monospacedDigit()
+            case .interrupted: Image(systemName: "exclamationmark.triangle").inRow(.fail)
+            case .active: Text("\(circle.members.count)").inRow(.muted).monospacedDigit()
             }
         }
         .help(circle.members.map(\.name).joined(separator: ", "))
@@ -189,15 +189,21 @@ private struct NameField: View {
         if let draft {
             VStack(alignment: .leading) {
                 TextField(label, text: Binding(get: { draft }, set: { self.draft = $0 }))
+                    .textFieldStyle(.roundedBorder)
                     .focused($isFocused)
                     .onSubmit(save)
                     .onExitCommand { close() }
-                    .onAppear { isFocused = true }
+                    // Not in onAppear: the list still holds the focus of the double click.
+                    .task {
+                        try? await Task.sleep(for: .milliseconds(50))
+                        isFocused = true
+                    }
                 if let problem { Problem(text: problem.text(language)) }
             }
         } else {
             Text(name)
                 .lineLimit(1)
+                .inRow()
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { draft = name }
                 .contextMenu { Button(language("Rename", de: "Umbenennen")) { draft = name } }
@@ -209,7 +215,10 @@ private struct NameField: View {
         do {
             try rename(draft ?? "")
             close()
-        } catch { problem = .explaining(error) }
+        } catch {
+            problem = .explaining(error)
+            isFocused = true
+        }
     }
 
     private func close() {
@@ -259,6 +268,7 @@ struct NewCircleSheet: View {
                     desk.formCircle(name: name, members: members)
                     dismiss()
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
                 .disabled(members.count < Roster.sizes.lowerBound)
             }

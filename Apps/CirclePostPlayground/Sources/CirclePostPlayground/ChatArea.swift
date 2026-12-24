@@ -161,6 +161,7 @@ struct ChatWindow: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .font(.title2)
+                    .foregroundStyle(draft.isEmpty || !chat.canWrite ? Color.muted.opacity(0.5) : Color.accent)
                     .disabled(draft.isEmpty)
             }
             .disabled(!chat.canWrite)
@@ -218,7 +219,7 @@ private struct Bubble: View {
         HStack(spacing: 6) {
             Text(line.state.phrase.text(language)).foregroundStyle(line.canBeSentAgain ? Color.fail : Color.muted)
             if line.canBeSentAgain {
-                Button(language("Send Again", de: "Erneut senden"), action: sendAgain).buttonStyle(.link).tint(.accent)
+                Button(language("Send Again", de: "Erneut senden"), action: sendAgain).buttonStyle(.link).foregroundStyle(Color.accent)
             }
         }
         .font(.caption)

@@ -58,7 +58,7 @@ struct ServerPanel: View {
                 get: { desk.followedLine?.id },
                 set: { desk.followed = $0.map(Desk.Followed.line) })) {
                 TableColumn(language("Time", de: "Zeit")) { line in
-                    Text(line.time, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)).monospacedDigit()
+                    Text(line.time, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)).monospacedDigit().inRow()
                 }
                 .width(62)
                 TableColumn("Circle") { IDCell(id: $0.circle.id, name: desk.showsNames ? $0.circle.known?.name : nil) }
@@ -67,13 +67,13 @@ struct ServerPanel: View {
                     IDCell(id: line.person.id, name: desk.showsNames ? line.person.known?.name : nil)
                 }
                 .width(min: 80, ideal: 80)
-                TableColumn(language("Request", de: "Anfrage")) { Text($0.operation.text(language)) }
+                TableColumn(language("Request", de: "Anfrage")) { Text($0.operation.text(language)).inRow().help($0.operation.text(language)) }
                     .width(min: 66, ideal: 66)
                 TableColumn("Status") { line in
-                    Text("\(line.status)").fontWeight(.semibold).foregroundStyle(line.isRefused ? Color.fail : Color.good)
+                    Text("\(line.status)").fontWeight(.semibold).inRow(line.isRefused ? .fail : .good)
                 }
                 .width(46)
-                TableColumn(language("No.", de: "Nr.")) { Text($0.sequence.map(String.init) ?? "") }
+                TableColumn(language("No.", de: "Nr.")) { Text($0.sequence.map(String.init) ?? "").inRow() }
                     .width(30)
             }
             .focused(focus, equals: .log)
@@ -112,12 +112,12 @@ private struct IDCell: View {
     var body: some View {
         if let id {
             HStack(spacing: 5) {
-                if let name { Text(name).fontWeight(.semibold).lineLimit(1) }
-                Text(id.prefix(4) + "…").font(.callout.monospaced()).foregroundStyle(name == nil ? Color.ink : Color.muted).fixedSize()
+                if let name { Text(name).fontWeight(.semibold).lineLimit(1).inRow() }
+                Text(id.prefix(4) + "…").font(.callout.monospaced()).inRow(name == nil ? .ink : .muted).fixedSize()
             }
             .help(id)
         } else {
-            Text(language("unknown", de: "unbekannt")).foregroundStyle(Color.muted)
+            Text(language("unknown", de: "unbekannt")).inRow(.muted)
         }
     }
 }
