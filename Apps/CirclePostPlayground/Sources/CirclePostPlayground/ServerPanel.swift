@@ -33,11 +33,9 @@ struct ServerPanel: View {
             counter("\(counters.circles)", "Circles")
             counter("\(counters.requests)", language("requests", de: "Anfragen"))
             counter("\(counters.stored)", language("stored", de: "gespeichert"))
-            counter(counters.bytes.formatted(.byteCount(style: .binary, spellsOutZero: false).locale(locale)), language("encrypted", de: "verschlüsselt"))
+            counter(counters.bytes.formatted(.byteCount(style: .binary, spellsOutZero: false).locale(language.locale)), language("encrypted", de: "verschlüsselt"))
         }
     }
-
-    private var locale: Locale { Locale(identifier: language.rawValue) }
 
     private func counter(_ value: String, _ label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -51,14 +49,32 @@ struct ServerPanel: View {
     }
 
     private var log: some View {
+        let all = desk.playground.log
+        let routine = all.count(where: \.isRoutine)
+        let followed = desk.followedLine
+        return VStack(alignment: .leading, spacing: 8) {
+            Toggle(language("Show fetches (\(routine))", de: "Abholen zeigen (\(routine))"), isOn: $desk.showsRoutine)
+                .toggleStyle(.checkbox)
+                .font(.callout)
+                .help(language("Lines in which somebody only asked for new messages", de: "Zeilen, in denen jemand nur nach neuen Nachrichten gefragt hat"))
+            table(desk.showsRoutine ? all : all.filter { !$0.isRoutine }, followed: followed)
+        }
+    }
+
+    private func table(_ lines: [LogLine], followed: LogLine?) -> some View {
         ScrollViewReader { place in
             // A table starts with the ideal widths even where they do not fit, so
-            // these are the smallest ones. It widens its columns by itself.
-            Table(desk.playground.log, selection: Binding(
-                get: { desk.followedLine?.id },
+            // these are the smallest ones. It widens its columns by itself, but not
+            // the members, so that more of a long Circle name fits.
+            Table(lines, selection: Binding(
+                get: { followed?.id },
                 set: { desk.followed = $0.map(Desk.Followed.line) })) {
                 TableColumn(language("Time", de: "Zeit")) { line in
-                    Text(line.time, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)).monospacedDigit().inRow()
+                    // After a jump of the clock the time of day alone says too little.
+                    let style = Date.FormatStyle(locale: language.locale)
+                    Text(line.time.formatted(Calendar.current.isDateInToday(line.time)
+                        ? style.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).second(.twoDigits)
+                        : style.day().month(.abbreviated))).monospacedDigit().lineLimit(1).inRow()
                 }
                 .width(62)
                 TableColumn("Circle") { IDCell(id: $0.circle.id, name: desk.showsNames ? $0.circle.known?.name : nil) }
@@ -66,11 +82,13 @@ struct ServerPanel: View {
                 TableColumn(language("Member", de: "Mitglied")) { line in
                     IDCell(id: line.person.id, name: desk.showsNames ? line.person.known?.name : nil)
                 }
-                .width(min: 80, ideal: 80)
+                .width(min: 80, ideal: 80, max: 84)
                 TableColumn(language("Request", de: "Anfrage")) { Text($0.operation.text(language)).inRow().help($0.operation.text(language)) }
                     .width(min: 66, ideal: 66)
                 TableColumn("Status") { line in
-                    Text("\(line.status)").fontWeight(.semibold).inRow(line.isRefused ? .fail : .good)
+                    Text("\(line.status)").fontWeight(.semibold)
+                        .inRow(line.isTooEarly ? .muted : line.isRefused ? .fail : .good)
+                        .help(line.explanation.text(language))
                 }
                 .width(46)
                 TableColumn(language("No.", de: "Nr.")) { Text($0.sequence.map(String.init) ?? "").inRow() }
@@ -80,7 +98,7 @@ struct ServerPanel: View {
             .frame(minHeight: 160)
             .accessibilityLabel(language("Server log", de: "Serverprotokoll"))
             // The line of a followed message may be far down.
-            .onChange(of: desk.followedLine?.id) { _, id in if let id { place.scrollTo(id) } }
+            .onChange(of: followed?.id) { _, id in if let id { place.scrollTo(id) } }
         }
     }
 
@@ -88,6 +106,9 @@ struct ServerPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             if let line = desk.followedLine {
                 LineDetail(line: line, trace: desk.playground.trace(line), showsNames: desk.showsNames)
+            } else if desk.followed != nil {
+                Text(language("This line is not in the log, or not yet.", de: "Diese Zeile steht nicht oder noch nicht im Protokoll."))
+                    .foregroundStyle(Color.muted)
             } else {
                 Text(language("Choose a line or a message to follow it.", de: "Wähle eine Zeile oder eine Nachricht, um ihr zu folgen."))
                     .foregroundStyle(Color.muted)
@@ -111,11 +132,16 @@ private struct IDCell: View {
 
     var body: some View {
         if let id {
-            HStack(spacing: 5) {
-                if let name { Text(name).fontWeight(.semibold).lineLimit(1).inRow() }
-                Text(id.prefix(4) + "…").font(.callout.monospaced()).inRow(name == nil ? .ink : .muted).fixedSize()
+            // A long name goes before the ID. The chosen line shows both below.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    if let name { Text(name).fontWeight(.semibold).inRow() }
+                    Text(id.prefix(4) + "…").font(.callout.monospaced()).inRow(name == nil ? .ink : .muted)
+                }
+                .fixedSize()
+                Text(name ?? String(id.prefix(4))).fontWeight(.semibold).lineLimit(1).inRow()
             }
-            .help(id)
+            .help(name.map { "\($0), \(id)" } ?? id)
         } else {
             Text(language("unknown", de: "unbekannt")).inRow(.muted)
         }
@@ -133,6 +159,10 @@ private struct LineDetail: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(line.explanation.text(language))
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 2) {
+                    GridRow {
+                        Text(language("Time", de: "Zeit")).foregroundStyle(Color.muted)
+                        Text(line.time.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().second().locale(language.locale)))
+                    }
                     row("Circle", line.circle.id)
                     row(language("Member", de: "Mitglied"), line.person.id)
                 }

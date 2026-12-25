@@ -30,9 +30,14 @@ public final class PersonChat: Identifiable {
         await perform { try await self.chat.refresh() }
     }
 
-    /// Sends `text`. Without a connection it stays here as not sent.
-    public func send(_ text: String) async {
+    /// Sends `text`. Without a connection it stays here as not sent. Returns
+    /// `false` if the text did not become a message, for example because it is
+    /// too long.
+    @discardableResult
+    public func send(_ text: String) async -> Bool {
+        let before = Set(messages.map(\.id))
         await perform { try await self.chat.send(text) }
+        return messages.contains { $0.own && $0.text == text && !before.contains($0.id) }
     }
 
     /// Sends a message again that was not sent. It keeps its ID, so it stays

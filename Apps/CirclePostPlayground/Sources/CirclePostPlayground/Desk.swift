@@ -18,6 +18,12 @@ final class Desk {
     enum Followed: Equatable {
         case line(LogLine.ID)
         case message(circleID: String, sequence: UInt64)
+        case request(RequestInLog)
+    }
+
+    struct Leaving {
+        let person: Person
+        let circle: PlaygroundCircle
     }
 
     struct DraftKey: Hashable {
@@ -26,9 +32,12 @@ final class Desk {
     }
 
     /// The playground of the person at the screen.
-    private let own = Playground()
+    private var own = Playground()
     private(set) var scenario: ScenarioRun?
     private(set) var isPreparingScenario = false
+    /// The scenarios that ran to their end.
+    private(set) var finished: Set<Scenario> = []
+    private(set) var isStartingOver = false
     /// The Circle to go back to after a scenario with its own server.
     private var circleBefore: PlaygroundCircle.ID?
 
@@ -36,6 +45,8 @@ final class Desk {
     var playground: Playground { scenario?.playground ?? own }
     var layout = Layout.grid
     var showsNames = true
+    /// Whether the log shows the many lines in which somebody only fetched.
+    var showsRoutine = false
     var circleID: PlaygroundCircle.ID?
     /// The person in front when the chats are tabs.
     var personID: Person.ID?
@@ -44,6 +55,9 @@ final class Desk {
     /// or Circle.
     var drafts: [DraftKey: String] = [:]
     var isChoosingMembers = false
+    /// Waits for a yes: this person leaves, which closes the Circle for all.
+    var leaving: Leaving?
+    var asksToStartOver = false
     /// Where the keyboard should go. The window clears it.
     var focus: Focus?
     var alert: Phrase?
@@ -55,6 +69,7 @@ final class Desk {
         case nil: nil
         case let .line(id): playground.server.log.entries.last { $0.id == id }.map(playground.line)
         case let .message(circleID, sequence): playground.line(storing: sequence, in: circleID)
+        case let .request(request): playground.line(of: request)
         }
     }
 
@@ -67,6 +82,36 @@ final class Desk {
 
     func start() async {
         do { try await own.start() } catch { alert = .explaining(error) }
+    }
+
+    /// Whether nothing is in the way of a new beginning.
+    var canStartOver: Bool { !isStartingOver && !isPreparingScenario && scenario?.isBusy != true }
+
+    /// Deletes everything and begins with a new server and new people.
+    func startOver() {
+        guard canStartOver else { return }
+        isStartingOver = true
+        run {
+            defer { self.isStartingOver = false }
+            try await self.endRunningScenario()
+            let (old, new) = (self.own, Playground())
+            new.language = old.language
+            (self.circleID, self.followed, self.personID, self.drafts) = (nil, nil, nil, [:])
+            self.finished = []
+            self.own = new
+            await self.start()
+            try await old.stop()
+        }
+    }
+
+    func restartServer() { run { try await self.playground.restartServer() } }
+
+    func changeKey(of person: Person, in circle: PlaygroundCircle) {
+        run { try await self.playground.changeKey(of: person, in: circle) }
+    }
+
+    func leave(_ leaving: Leaving) {
+        run { try await self.playground.leave(leaving.circle, as: leaving.person) }
     }
 
     /// Stops the server and deletes all data.
@@ -83,7 +128,7 @@ final class Desk {
     // MARK: Scenarios
 
     func begin(_ scenario: Scenario) {
-        guard !isPreparingScenario, self.scenario?.isBusy != true else { return }
+        guard canStartOver else { return }
         isPreparingScenario = true
         run {
             defer { self.isPreparingScenario = false }
@@ -91,7 +136,8 @@ final class Desk {
             let next = try await self.own.prepare(scenario)
             self.circleBefore = self.circleID
             self.scenario = next
-            if scenario.needsOwnServer { (self.circleID, self.followed) = (nil, nil) }
+            self.followed = nil
+            if scenario.needsOwnServer { self.circleID = nil }
             await self.step(next)
         }
     }
@@ -107,6 +153,8 @@ final class Desk {
         await scenario.next()
         if let circle = scenario.circle { circleID = circle.id }
         if let message = scenario.message { followed = .message(circleID: message.circleID, sequence: message.sequence) }
+        if let request = scenario.request { followed = .request(request) }
+        if scenario.isFinished { finished.insert(scenario.scenario) }
     }
 
     private func endRunningScenario() async throws {
@@ -138,10 +186,14 @@ final class Desk {
         Binding(get: { person.isOnline }, set: { online in Task { await self.playground.setOnline(online, for: person) } })
     }
 
-    /// Sends, then follows the message into the log.
+    /// Sends, then follows the message into the log. A text that did not
+    /// become a message goes back into its field.
     func send(_ text: String, as person: Person, in circle: PlaygroundCircle) {
         run {
-            try await self.playground.send(text, as: person, in: circle)
+            if try await !self.playground.send(text, as: person, in: circle), let circleID = circle.circleID {
+                let key = DraftKey(circleID: circleID, personID: person.id)
+                if self.drafts[key, default: ""].isEmpty { self.drafts[key] = text }
+            }
             self.followLastMessage(of: person, in: circle, text: text)
         }
     }

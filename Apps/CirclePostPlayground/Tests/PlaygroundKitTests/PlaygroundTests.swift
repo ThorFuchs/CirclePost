@@ -251,6 +251,29 @@ struct PlaygroundTests {
         }
     }
 
+    @Test func quickClicksAddEveryPersonOnce() async throws {
+        try await withPlayground(people: 2) { playground in
+            // The same count each time, because nothing says which begins first.
+            async let first: Void = playground.setPeople(count: 5)
+            async let second: Void = playground.setPeople(count: 5)
+            async let third: Void = playground.setPeople(count: 5)
+            _ = try await (first, second, third)
+            #expect(playground.people.map(\.id) == Array(0..<5))
+            #expect(playground.people.map(\.name) == Array(Roster.defaultNames.prefix(5)))
+        }
+    }
+
+    @Test func aRefusedTextIsReported() async throws {
+        try await withPlayground(people: 2) { playground in
+            let circle = try await playground.formCircle(members: playground.people)
+            let (peter, tooLong) = (playground.people[0], String(repeating: "a", count: 5000))
+            #expect(try await playground.send("Fits", as: peter, in: circle))
+            #expect(try await !playground.send(tooLong, as: peter, in: circle))
+            await playground.setOnline(false, for: peter)
+            #expect(try await playground.send("Offline", as: peter, in: circle))
+        }
+    }
+
     @Test func anEmptyMessageSaysWhy() async throws {
         try await withPlayground(people: 2) { playground in
             let circle = try await playground.formCircle(members: playground.people)

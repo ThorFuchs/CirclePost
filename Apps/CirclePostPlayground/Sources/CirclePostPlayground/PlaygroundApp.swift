@@ -52,12 +52,19 @@ struct PlaygroundCommands: Commands {
     @Binding var language: Language
 
     private var playground: Playground { desk.playground }
+    /// Who can still write in the chosen Circle.
+    private var writers: [PersonChat] { (desk.circle?.chats ?? []).filter(\.canWrite) }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
             Button(language("New Circle…", de: "Neuer Circle …")) { desk.isChoosingMembers = true }
                 .keyboardShortcut("n")
                 .disabled(playground.people.isEmpty)
+            Divider()
+            Button(language("Restart Server", de: "Server neu starten")) { desk.restartServer() }
+                .disabled(!playground.server.phase.isRunning)
+            Button(language("Start Over…", de: "Von vorn beginnen …")) { desk.asksToStartOver = true }
+                .disabled(!desk.canStartOver)
         }
         CommandGroup(before: .toolbar) {
             Picker(language("Chat Windows", de: "Chatfenster"), selection: $desk.layout) {
@@ -70,6 +77,7 @@ struct PlaygroundCommands: Commands {
                 Text(language("With Names", de: "Mit Namen")).tag(true).keyboardShortcut("a", modifiers: [.command, .shift])
             }
             .pickerStyle(.inline)
+            Toggle(language("Show Fetches", de: "Abholen zeigen"), isOn: $desk.showsRoutine)
             Button(language("Go to Server Log", de: "Zum Serverprotokoll")) { desk.focus = .log }
                 .keyboardShortcut("l")
             Picker(language("Language", de: "Sprache"), selection: $language) {
@@ -86,12 +94,31 @@ struct PlaygroundCommands: Commands {
             Button(language("Next Circle", de: "Nächster Circle")) { desk.selectNextCircle() }
                 .keyboardShortcut("]")
                 .disabled(playground.circles.count < 2)
+            Divider()
+            Menu(language("New Key for", de: "Neuer Schlüssel für")) {
+                ForEach(writers) { chat in
+                    Button(chat.person.name) { if let circle = desk.circle { desk.changeKey(of: chat.person, in: circle) } }
+                }
+            }
+            .disabled(writers.isEmpty)
+            Menu(language("Leave as", de: "Verlassen als")) {
+                ForEach(writers) { chat in
+                    Button(language("\(chat.person.name)…", de: "\(chat.person.name) …")) {
+                        if let circle = desk.circle { desk.leaving = .init(person: chat.person, circle: circle) }
+                    }
+                }
+            }
+            .disabled(writers.isEmpty)
         }
         CommandMenu(language("Scenario", de: "Szenario")) {
-            ForEach(Scenario.allCases) { scenario in
-                Button(scenario.title.text(language)) { desk.begin(scenario) }
+            ForEach(Scenario.Group.allCases) { group in
+                Section(group.title.text(language)) {
+                    ForEach(group.scenarios) { scenario in
+                        Button(scenario.title.text(language)) { desk.begin(scenario) }
+                    }
+                }
             }
-            .disabled(playground.people.isEmpty || desk.isPreparingScenario || desk.scenario?.isBusy == true)
+            .disabled(playground.people.isEmpty || !desk.canStartOver)
             Divider()
             Button(language("Next Step", de: "Nächster Schritt")) { desk.nextStep() }
                 .keyboardShortcut(.return)

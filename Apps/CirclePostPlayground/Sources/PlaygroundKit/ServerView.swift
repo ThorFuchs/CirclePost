@@ -31,6 +31,12 @@ public struct LogLine: Identifiable {
     public var operation: Phrase { .operation(entry.event.operation) }
     public var status: Int { entry.event.status }
     public var isRefused: Bool { entry.isDenied }
+    /// Somebody confirmed a Circle before it was created. That happens with
+    /// every new Circle and is no problem: they ask again.
+    public var isTooEarly: Bool { entry.event.operation == "activate" && code?.hasSuffix("authentication_failed") == true }
+    /// Somebody fetched, and the server answered. Most lines are like that, and
+    /// they change nothing.
+    public var isRoutine: Bool { entry.event.operation == "fetch" && !isRefused }
     /// The place of a message in the log of its Circle.
     public var sequence: UInt64? { entry.event.sequence }
     public var payloadBytes: Int? { entry.event.payloadBytes }
