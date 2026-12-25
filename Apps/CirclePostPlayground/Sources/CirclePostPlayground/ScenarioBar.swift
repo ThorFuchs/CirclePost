@@ -9,10 +9,15 @@ struct ScenarioBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // In a narrow window the button does not name the next scenario.
+            // In a narrow window the button does not name the next scenario,
+            // and below a long title the buttons get a line of their own.
             ViewThatFits(in: .horizontal) {
                 header(namesNext: true)
                 header(namesNext: false)
+                VStack(alignment: .leading, spacing: 8) {
+                    title
+                    controls(namesNext: false).frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
             if let sentence = run.sentence {
                 Text(sentence.text(language)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
@@ -33,16 +38,27 @@ struct ScenarioBar: View {
 
     private func header(namesNext: Bool) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(run.scenario.title.text(language)).font(.headline)
-                Text(language("Step \(run.done) of \(run.count)", de: "Schritt \(run.done) von \(run.count)"))
-                    .font(.callout).foregroundStyle(Color.muted).monospacedDigit()
-            }
-            .fixedSize()
+            title
             Spacer()
-            if run.isBusy { ProgressView().controlSize(.small) }
-            buttons(namesNext: namesNext).fixedSize()
+            controls(namesNext: namesNext)
         }
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(run.scenario.title.text(language)).font(.headline)
+            Text(language("Step \(run.done) of \(run.count)", de: "Schritt \(run.done) von \(run.count)"))
+                .font(.callout).foregroundStyle(Color.muted).monospacedDigit()
+        }
+        .fixedSize()
+    }
+
+    private func controls(namesNext: Bool) -> some View {
+        HStack {
+            if run.isBusy { ProgressView().controlSize(.small) }
+            buttons(namesNext: namesNext)
+        }
+        .fixedSize()
     }
 
     @ViewBuilder private func buttons(namesNext: Bool) -> some View {

@@ -13,6 +13,9 @@ public enum Language: String, Sendable, CaseIterable {
         return .english
     }
 
+    /// For dates and numbers, always with 24 hours like the log.
+    public var locale: Locale { Locale(identifier: self == .german ? "de_DE" : "en_GB") }
+
     /// The text for this language: `language("Send", de: "Senden")`.
     public func callAsFunction(_ english: String, de german: String) -> String {
         Phrase(english, de: german).text(self)

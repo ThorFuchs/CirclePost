@@ -348,6 +348,7 @@ public final class ScenarioRun: Identifiable {
             }
             try run.expect(run.line(platform, of: run.peter)?.state == .unresolved)
             try run.expect(run.storedTexts()[1].contains(run.line(platform, of: run.peter)?.text ?? "?"))
+            try run.show("append")
             return Phrase("\(run.peter.name) writes, and the connection breaks before the answer. \(run.paul.name) has the message already, but \(run.peter.name) cannot know that.",
                           de: "\(run.peter.name) schreibt, und die Verbindung bricht vor der Antwort ab. \(run.paul.name) hat die Nachricht schon, aber \(run.peter.name) kann das nicht wissen.")
         },
@@ -357,6 +358,7 @@ public final class ScenarioRun: Identifiable {
             try run.expect(run.peter.network.appends.contains { $0.circleID == circleID && $0.status == 200 })
             let text = try run.line(platform, of: run.peter)?.text
             try run.expect(run.storedTexts()[1].filter { $0 == text }.count == 1)
+            try run.show("append")
             return Phrase("\(run.peter.name)’s SDK sends the same bytes again. The server recognizes them and answers with the first receipt, so the message is there only once.",
                           de: "Das SDK von \(run.peter.name) schickt dieselben Bytes noch einmal. Der Server erkennt sie und antwortet mit der ersten Quittung, deshalb gibt es die Nachricht nur einmal.")
         },

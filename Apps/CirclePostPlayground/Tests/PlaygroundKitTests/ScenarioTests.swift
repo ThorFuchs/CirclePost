@@ -25,7 +25,9 @@ struct ScenarioTests {
                 }
                 if let request = run.request {
                     _ = try await run.playground.settledLog()
-                    #expect(run.playground.line(of: request) != nil, "step \(step) of \(scenario)")
+                    let line = try #require(run.playground.line(of: request), "step \(step) of \(scenario)")
+                    // Only the confirmation before the Circle exists is no problem.
+                    #expect(line.isTooEarly == (request.isRefused && request.operation == "activate"))
                 }
             }
             #expect(run.isFinished)

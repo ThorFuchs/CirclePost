@@ -44,8 +44,8 @@ struct ContentView: View {
         .confirmationDialog(language("Start over?", de: "Von vorn beginnen?"), isPresented: $desk.asksToStartOver) {
             Button(language("Delete and Start Over", de: "Löschen und neu beginnen"), role: .destructive) { desk.startOver() }
         } message: {
-            Text(language("This deletes all people, Circles and messages of this window and starts a new server.",
-                          de: "Das löscht alle Personen, Circles und Nachrichten dieses Fensters und startet einen neuen Server."))
+            Text(language("This deletes all people, Circles, messages and check marks of this window and starts a new server.",
+                          de: "Das löscht alle Personen, Circles, Nachrichten und Häkchen dieses Fensters und startet einen neuen Server."))
         }
         .frame(minWidth: 1120, minHeight: 600)
         .task { await desk.start() }
@@ -116,12 +116,15 @@ struct Sidebar: View {
     @Bindable var desk: Desk
     @Environment(\.language) private var language
 
+    /// Every scenario adds a Circle. Folded, they leave room for the scenarios.
+    @State private var showsCircles = true
+
     private var playground: Playground { desk.playground }
 
     var body: some View {
         // A click on empty space keeps the chosen Circle.
         List(selection: Binding(get: { desk.circleID }, set: { if let id = $0 { desk.circleID = id } })) {
-            Section("Circles") {
+            Section("Circles", isExpanded: $showsCircles) {
                 if playground.circles.isEmpty {
                     Text(language("None yet", de: "Noch keine")).foregroundStyle(Color.muted)
                 }

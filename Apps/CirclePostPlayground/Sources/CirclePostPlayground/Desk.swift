@@ -97,6 +97,7 @@ final class Desk {
             let (old, new) = (self.own, Playground())
             new.language = old.language
             (self.circleID, self.followed, self.personID, self.drafts) = (nil, nil, nil, [:])
+            self.finished = []
             self.own = new
             await self.start()
             try await old.stop()
