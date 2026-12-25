@@ -15,6 +15,7 @@ struct RecordingTests {
 
     private struct Tour: Encodable {
         let id: String
+        let group: String
         let title: String
         var steps: [Step] = []
     }
@@ -50,7 +51,7 @@ struct RecordingTests {
             try await withPlayground(people: 3) { playground in
                 playground.language = .english
                 let run = try await playground.prepare(scenario)
-                var tour = Tour(id: scenario.rawValue, title: scenario.title.english)
+                var tour = Tour(id: scenario.rawValue, group: scenario.group.title.english, title: scenario.title.english)
                 var seen = Set<Int>(), followed: Message?
                 for _ in 1...run.count {
                     await run.next()
