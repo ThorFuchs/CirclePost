@@ -1,0 +1,62 @@
+<!-- title: CirclePost Playground: see a Circle from both sides -->
+<!-- description: A Mac app that runs the server and several people in one window. Chat as each of them and see what the server receives. -->
+<section class="hero" aria-labelledby="playground-title">
+  <div class="wrap">
+    <p class="eyebrow">CirclePost Playground · Mac app</p>
+    <h1 id="playground-title">See a Circle from both sides.</h1>
+    <p class="lead">One window runs a server and two to eight people. You write as each of them, and next to the chats you see what reaches the server: numbers, times and encrypted bytes.</p>
+    <p class="actions">
+      <a class="button primary" href="#scenarios">Walk through the scenarios</a>
+      <a class="button" href="#build">Build the app</a>
+    </p>
+    <p class="note">There is no download yet. You build the app from source.</p>
+    {{picture:window|The app: Peter, Paul, Mary and Anna chat in four windows, Anna is offline. On the right the server log with names, and one message as text and as bytes}}
+  </div>
+</section>
+
+<section class="band" aria-labelledby="window-title">
+  <div class="wrap">
+    <h2 id="window-title">One window, three views</h2>
+    <ul class="grid">
+      <li class="card"><h3>Circles, people, scenarios</h3><p>On the left you choose a Circle, change names and the number of people, or start a scenario. A person can be in several Circles.</p></li>
+      <li class="card"><h3>A chat window for each person</h3><p>In the middle every member has their own keys, their own history and a switch that takes them offline.</p></li>
+      <li class="card"><h3>The server</h3><p>On the right run its log and its counters. Choose a message to see it as text and as the bytes that were sent.</p></li>
+    </ul>
+    <p class="note" style="margin-top:28px">The server and the encryption are real. The app runs the <a href="{{part:server}}">local server</a>, and each person uses the <a href="{{part:sdk}}">Swift SDK</a> over HTTP on this computer. Only the invitation goes from person to person inside the app, instead of through a camera.</p>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="names-title">
+  <div class="wrap">
+    <h2 id="names-title">What the server knows, and what the app adds</h2>
+    <p class="section-lead">The switch above the log has two positions. <strong>Server only</strong> shows what an operator sees. <strong>With names</strong> adds what only this app knows, because it also runs the people.</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="What the server knows and what the app adds"><table class="facts-table">
+      <thead><tr><th scope="col"></th><th scope="col">Server only</th><th scope="col">With names</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Circle</th><td>A random ID, its state, the number of members</td><td>A name such as “Band”</td></tr>
+        <tr><th scope="row">Sender</th><td>The ID of the member in this Circle</td><td>Peter, Paul, Mary</td></tr>
+        <tr><th scope="row">Message</th><td>Encrypted bytes, size, time and order</td><td>The text</td></tr>
+        <tr><th scope="row">One person in two Circles</th><td>Two different IDs</td><td>That it is one person</td></tr>
+      </tbody></table></div>
+    <p class="actions" style="margin-top:28px"><a class="button" href="../security/">The full list, and what the design does not protect</a></p>
+  </div>
+</section>
+
+<section id="scenarios" class="band" aria-labelledby="scenarios-title">
+  <div class="wrap">
+    <h2 id="scenarios-title">Walk through {{count}} scenarios</h2>
+    <p class="section-lead">In the app each scenario runs step by step with real people and the real server. Here is what it says at every step, and what the server logged.</p>
+    {{scenarios}}
+    <p class="note" style="margin-top:28px">Nobody typed these steps by hand. A script ran all scenarios on {{app-platform}} and recorded them, with <a href="{{app-commit:CirclePost-SDK}}">CirclePost-SDK</a> and <a href="{{app-commit:CirclePost-Server}}">CirclePost-Server</a> at the linked commits. Bytes and the number of early requests differ in every run. The regular requests for new messages are left out, and so are those that form a Circle, except in the first scenario. <a href="recording.json">Recording</a></p>
+  </div>
+</section>
+
+<section id="build" class="band alt" aria-labelledby="build-title">
+  <div class="wrap">
+    <h2 id="build-title">Build the app</h2>
+    <p class="section-lead">You need a Mac with macOS 15 or later, <a href="https://www.swift.org/install/">Swift 6.4</a>, <a href="https://rustup.rs">Rust</a> and Python 3. The first build takes a while, because it also compiles the core of the SDK.</p>
+    {{app-commands}}
+    <p class="note">The interface is in English and German. The app listens on this computer only. Its data lies in a temporary directory and starts empty each time. <a href="https://github.com/ThorFuchs/CirclePost/tree/main/Apps/CirclePostPlayground">Source and more about the build</a></p>
+    <p class="note">No Mac? The <a href="../tour/">ten-minute tour</a> shows a server and two people in three terminals, also on Linux.</p>
+  </div>
+</section>

@@ -16,7 +16,8 @@ Development preview for local use. It makes no conformance or security claim.
 You need Swift 6.4 and Rust. The app itself needs macOS 15; `PlaygroundKit` and its tests also run on Linux.
 
 ```bash
-cd Apps/CirclePostPlayground
+git clone https://github.com/ThorFuchs/CirclePost.git
+cd CirclePost/Apps/CirclePostPlayground
 Scripts/bootstrap.sh
 swift test
 swift run CirclePostPlayground
@@ -33,4 +34,5 @@ swift run CirclePostPlayground
 | `Sources/PlaygroundKit` | Everything without a user interface: people, hand-over of invitations, names for IDs, scenarios |
 | `Sources/CirclePostPlayground` | The SwiftUI app |
 | `Tests/PlaygroundKitTests` | Tests with the real server and the real SDK |
+| `Scripts/record-scenarios.sh` | Records what the scenarios say, for the [tour on the website](https://thorfuchs.github.io/CirclePost/playground/) |
 | `Dependencies/` | Fetched and built by the script, never committed |

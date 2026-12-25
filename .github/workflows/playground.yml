@@ -2,10 +2,10 @@ name: Playground
 # Builds and tests Apps/CirclePostPlayground. It publishes nothing.
 on:
   pull_request:
-    paths: ["Apps/CirclePostPlayground/**", ".github/workflows/playground.yml"]
+    paths: ["Apps/CirclePostPlayground/**", "recordings/playground.json", ".github/workflows/playground.yml"]
   push:
     branches: [main]
-    paths: ["Apps/CirclePostPlayground/**", ".github/workflows/playground.yml"]
+    paths: ["Apps/CirclePostPlayground/**", "recordings/playground.json", ".github/workflows/playground.yml"]
 
 permissions:
   contents: read
@@ -28,7 +28,9 @@ jobs:
           persist-credentials: false
       - run: Scripts/bootstrap.sh
       # The Rust library comes from the runner, the Swift toolchain from the image.
-      - run: docker run --rm -v "$PWD:$PWD" -w "$PWD" swift:6.4-noble swift test
+      - run: docker run --rm -v "$PWD:$PWD" -w "$PWD" -e CIRCLEPOST_RECORDING="$PWD/recording.json" swift:6.4-noble swift test
+      - name: The website shows the scenarios as they are now
+        run: python3 ../../tests/compare-recordings.py ../../recordings/playground.json recording.json
 
   macos:
     runs-on: xcode-27
