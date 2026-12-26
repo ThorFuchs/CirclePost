@@ -22,7 +22,7 @@ swift test
 swift run CirclePostPlayground
 ```
 
-`Scripts/build-app.sh` builds a double-clickable app into `build/`. It is signed for this Mac only and not for passing on.
+`Scripts/build-app.sh` builds a double-clickable app into `build/`. It is signed for this Mac only and not for passing on. [Docs/Releasing.md](Docs/Releasing.md) says how the owner makes the download.
 
 [Package.swift](Package.swift) names the versions of CirclePost-SDK and CirclePost-Server. `PlaygroundKit` and its tests also run on Linux. The package of the SDK has its Rust core only for Apple systems, so there you need Rust too: `Scripts/bootstrap.sh` fetches the sources of the same version and builds the core. Run it before `swift test`, and again after a change of the version. On an exFAT volume add `--scratch-path` on the system volume to the `swift` commands.
 

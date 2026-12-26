@@ -34,7 +34,7 @@ jobs:
 
   macos:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -43,3 +43,16 @@ jobs:
           persist-credentials: false
       - run: swift build --product CirclePostPlayground
       - run: swift test
+      - name: The download, without the certificate of the owner
+        run: |
+          Scripts/build-app.sh --download "$RUNNER_TEMP/download"
+          cd "$RUNNER_TEMP/download"
+          ditto -x -k CirclePost-Playground-*.zip .
+          app="CirclePost Playground.app/Contents"
+          lipo "$app/MacOS/CirclePostPlayground" -verify_arch arm64 x86_64
+          plutil -lint "$app/Info.plist"
+          ls "$app/Resources/Licenses"
+          # It has to run on its own, with the hardened runtime.
+          "$app/MacOS/CirclePostPlayground" & pid=$!
+          sleep 10
+          kill "$pid"
