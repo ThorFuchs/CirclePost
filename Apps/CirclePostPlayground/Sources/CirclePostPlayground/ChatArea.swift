@@ -167,6 +167,10 @@ struct ChatWindow: View {
             .defaultScrollAnchor(.top, for: .alignment)
             // The anchor alone stays at the top when the messages outgrow the window.
             .onChange(of: chat.lines.last) { place.scrollTo("messages", anchor: .bottom) }
+            // A notice below or a smaller window must not cover the newest message.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { before, now in
+                if now < before { place.scrollTo("messages", anchor: .bottom) }
+            }
         }
         .frame(maxHeight: .infinity)
     }
