@@ -1,5 +1,5 @@
 {
-  "originHash" : "a4f178f7f015b5c0381eb049c290f14a53974f21957ed94d4bb52d1f23f03751",
+  "originHash" : "13d3a1b217c276f3f0abb32b7e1fd8f2ef372a007edefc408154f199df83615c",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -8,6 +8,22 @@
       "state" : {
         "revision" : "d60edb0b2dba4d9f39dce0405e109bd613c3f1e3",
         "version" : "1.37.1"
+      }
+    },
+    {
+      "identity" : "circlepost-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/CirclePost-SDK.git",
+      "state" : {
+        "revision" : "9b524507b1f64a3c6e7055531d5a7f4335db61a7"
+      }
+    },
+    {
+      "identity" : "circlepost-server",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/CirclePost-Server.git",
+      "state" : {
+        "revision" : "274864fadfbf8b6a8c5792153d9d494b470bdf43"
       }
     },
     {
@@ -123,8 +139,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-JSON.git",
       "state" : {
-        "revision" : "c88c9d070bd10121c0c618d2d7bd8df2c8dc8b77",
-        "version" : "2.0.2"
+        "revision" : "9e7511b1bf9d2cf7ac2eeb66976d4d7f0a752612",
+        "version" : "2.1.0"
       }
     },
     {
@@ -222,8 +238,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/Swift-SQLite.git",
       "state" : {
-        "revision" : "290b00d50041cbb4c7679a2eac36f07dce13e185",
-        "version" : "1.7.0"
+        "revision" : "621dac8c14b22851e10bd6dd3e9a7ee6d3746868",
+        "version" : "1.9.0"
       }
     },
     {

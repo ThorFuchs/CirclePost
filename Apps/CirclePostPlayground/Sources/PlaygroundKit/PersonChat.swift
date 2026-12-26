@@ -41,26 +41,13 @@ public final class PersonChat: Identifiable {
     }
 
     /// Sends a message again that was not sent. It keeps its ID, so it stays
-    /// one message. CircleChatKit has no call for this yet, so this uses the
-    /// session below it (ThorFuchs/CirclePost-SDK#30).
+    /// one message.
     public func sendAgain(_ messageID: ChatMessage.ID) async {
         await perform {
             // Settles an unknown outcome first; the message may be stored.
             try await self.chat.refresh()
-            let message = try await self.chat.messages().first { $0.id == messageID }
-            guard let message, message.own else { throw PlaygroundError.messageCannotBeSentAgain }
-            switch message.delivery {
-            case .stored, .sending: return
-            case .notSent, .failed: break
-            }
-            let payload = try ChatPayload.encode(message.text)
-            let session = try await self.chat.member.session()
-            for _ in 0..<CircleChat.maxAttempts {
-                let outcome = try await session.send(payload, intentRef: message.id)
-                try await self.chat.refresh()
-                // Not accepted: another message took the place in the log.
-                guard case .notAccepted = outcome else { return }
-            }
+            try await self.chat.sendAgain(messageID)
+            try await self.chat.refresh()
         }
     }
 

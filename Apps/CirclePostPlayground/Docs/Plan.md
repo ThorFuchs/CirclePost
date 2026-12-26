@@ -8,7 +8,7 @@ One pull request per step, in this order.
 | 1 | Core without a window | Done |
 | 2 | Chat windows and server view | Done |
 | 3 | Scenarios | Done |
-| 4 | Download | Open, needs decisions of the owner |
+| 4 | Download | Prepared, the owner signs and publishes |
 
 ## 1. Core
 
@@ -30,9 +30,6 @@ Done when each scenario runs from the window and as a test on Linux.
 
 ## 4. Download
 
-A signed and notarized app as a GitHub release, linked from the start page. Before that:
-
-- the SDK publishes its first binary, and the server gets a package that can be used by URL, so that `bootstrap.sh` can go;
-- the owner makes this repository public and approves signing and the release.
+A signed and notarized app as a GitHub release, linked from the start page. SDK and server come by URL, so a Mac needs no script before `swift build`. [Releasing.md](Releasing.md) has the steps for the owner.
 
 Done when the downloaded app starts on a Mac without Xcode, Rust or any other setup.

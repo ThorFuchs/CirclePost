@@ -1,7 +1,7 @@
 {
   "commits": {
-    "CirclePost-SDK": "4c4fc857009b9957c7b11002be97c2e4745e7501",
-    "CirclePost-Server": "1646b325185fb3ec98f927fa8dca349244d966d6"
+    "CirclePost-SDK": "9b524507b1f64a3c6e7055531d5a7f4335db61a7",
+    "CirclePost-Server": "274864fadfbf8b6a8c5792153d9d494b470bdf43"
   },
   "platform": "Linux x86_64",
   "scenarios": [
@@ -103,13 +103,13 @@
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Mary",
               "request": "Activate",
               "status": 202,
               "times": 1
             },
             {
-              "member": "Mary",
+              "member": "Paul",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -121,7 +121,7 @@
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Mary",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -132,7 +132,7 @@
         {
           "message": {
             "bytes": 351,
-            "end": "66 8b fa d5 16 38 c1 bc cd bf d9 7a 96 84 4d 48",
+            "end": "45 72 37 2c 9b b2 2e d9 60 96 64 31 71 47 c5 ec",
             "from": "Peter",
             "text": "Rehearsal on Friday at 7?"
           },
@@ -149,7 +149,7 @@
         {
           "message": {
             "bytes": 339,
-            "end": "8b 18 44 9f e7 83 2f eb 2f 98 92 06 43 21 10 24",
+            "end": "ba 20 fc 48 7b 0c 8f 60 ac 4f 9d 73 22 90 e9 8b",
             "from": "Paul",
             "text": "Works for me."
           },
@@ -177,20 +177,13 @@
         {
           "requests": [
             {
-              "code": "circlepost.authentication_failed",
-              "member": "Unknown",
-              "request": "Activate",
-              "status": 401,
-              "times": 2
-            },
-            {
               "member": "Peter",
               "request": "Create",
               "status": 201,
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Mary",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -202,13 +195,13 @@
               "times": 1
             },
             {
-              "member": "Mary",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Mary",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -225,7 +218,7 @@
         {
           "message": {
             "bytes": 342,
-            "end": "dd 5b 2a 68 b9 53 c3 23 fb b1 fb d1 90 7e 2a ac",
+            "end": "eb 08 3b d0 0d 81 da aa 96 64 c5 d5 02 a7 9c 8e",
             "from": "Peter",
             "text": "Who cooks today?"
           },
@@ -278,7 +271,7 @@
         {
           "message": {
             "bytes": 348,
-            "end": "d2 fd dd c6 dd a7 6b 81 46 b6 a3 85 e1 66 c7 e1",
+            "end": "7e 34 e3 c9 c2 02 3e a2 a6 46 6f 5a 29 66 c1 6e",
             "from": "Peter",
             "text": "Not a word to anybody!"
           },
@@ -290,7 +283,7 @@
               "times": 1
             }
           ],
-          "sentence": "Peter is PNLs… in one Circle and djcw… in the other. The IDs do not show the server that it is one person."
+          "sentence": "Peter is _-tJ… in one Circle and bN15… in the other. The IDs do not show the server that it is one person."
         }
       ],
       "title": "Several Circles"
@@ -302,12 +295,25 @@
         {
           "requests": [
             {
+              "code": "circlepost.authentication_failed",
+              "member": "Unknown",
+              "request": "Activate",
+              "status": 401,
+              "times": 2
+            },
+            {
               "member": "Peter",
               "request": "Create",
               "status": 201,
               "times": 1
             },
             {
+              "member": "Peter",
+              "request": "Activate",
+              "status": 202,
+              "times": 1
+            },
+            {
               "member": "Paul",
               "request": "Activate",
               "status": 202,
@@ -316,7 +322,7 @@
             {
               "member": "Mary",
               "request": "Activate",
-              "status": 202,
+              "status": 200,
               "times": 1
             },
             {
@@ -327,12 +333,6 @@
             },
             {
               "member": "Paul",
-              "request": "Activate",
-              "status": 200,
-              "times": 1
-            },
-            {
-              "member": "Mary",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -343,7 +343,7 @@
         {
           "message": {
             "bytes": 339,
-            "end": "4b 00 2f 62 72 4d 69 da 75 b2 3e 72 91 c2 97 e2",
+            "end": "17 78 1e aa 5a 7c 65 5f d1 f1 70 27 b9 76 8b 9c",
             "from": "Peter",
             "text": "We meet at 9."
           },
@@ -368,7 +368,7 @@
         {
           "message": {
             "bytes": 347,
-            "end": "fd 0b 1a 4d 16 4f 26 7a a3 d6 8a 89 92 8d a0 96",
+            "end": "d8 0b 8d 81 94 2a e2 f9 c1 ee 10 f8 69 2c 30 4b",
             "from": "Mary",
             "text": "I’ll be a bit late."
           },
@@ -473,7 +473,7 @@
               "member": "Unknown",
               "request": "Activate",
               "status": 401,
-              "times": 1
+              "times": 2
             },
             {
               "member": "Peter",
@@ -482,13 +482,13 @@
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 202,
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -500,13 +500,13 @@
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -524,26 +524,26 @@
             },
             {
               "code": "circlepost.head_changed",
-              "member": "Paul",
+              "member": "Mary",
               "request": "Append",
               "status": 409,
               "times": 1
             },
             {
               "code": "circlepost.head_changed",
-              "member": "Mary",
+              "member": "Paul",
               "request": "Append",
               "status": 409,
               "times": 2
             },
             {
-              "member": "Paul",
+              "member": "Mary",
               "request": "Append",
               "status": 201,
               "times": 1
             },
             {
-              "member": "Mary",
+              "member": "Paul",
               "request": "Append",
               "status": 201,
               "times": 1
@@ -553,7 +553,7 @@
         },
         {
           "requests": [],
-          "sentence": "The server has decided the order: Rome! Paris! Vienna! Everybody sees the same."
+          "sentence": "The server has decided the order: Rome! Vienna! Paris! Everybody sees the same."
         }
       ],
       "title": "Send at the same time"
@@ -565,13 +565,20 @@
         {
           "requests": [
             {
+              "code": "circlepost.authentication_failed",
+              "member": "Unknown",
+              "request": "Activate",
+              "status": 401,
+              "times": 2
+            },
+            {
               "member": "Peter",
               "request": "Create",
               "status": 201,
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -583,13 +590,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -606,7 +613,7 @@
         {
           "message": {
             "bytes": 349,
-            "end": "45 b6 c9 f7 e2 53 4d c7 a8 21 d4 89 78 bd 92 e8",
+            "end": "7f ba 99 f0 f9 f8 4c e2 47 89 bf 7d 77 ea ee fa",
             "from": "Peter",
             "text": "Chapter 3 until Monday."
           },
@@ -627,7 +634,7 @@
         {
           "message": {
             "bytes": 344,
-            "end": "b4 e0 10 b0 ff 39 d1 e3 d0 2d 95 bd e4 95 4e eb",
+            "end": "09 bf 89 41 17 5c 77 bb d4 f7 35 20 37 96 df 35",
             "from": "Paul",
             "text": "I’m almost done."
           },
@@ -655,7 +662,7 @@
               "member": "Unknown",
               "request": "Activate",
               "status": 401,
-              "times": 2
+              "times": 1
             },
             {
               "member": "Peter",
@@ -664,13 +671,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 202,
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -682,13 +689,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -699,7 +706,7 @@
         {
           "message": {
             "bytes": 348,
-            "end": "b8 4d 4d 2d 51 62 df 62 7b ed a5 86 96 36 68 cf",
+            "end": "99 13 ce 08 84 8f 22 f9 f9 48 ab 8f dd 6e fd 0f",
             "from": "Peter",
             "text": "The train leaves at 8."
           },
@@ -727,7 +734,7 @@
         {
           "message": {
             "bytes": 343,
-            "end": "db 89 91 3d 92 e8 c7 72 ad 10 58 79 42 0b 19 56",
+            "end": "a0 a1 55 ac 40 91 e6 bc bb 14 c5 14 f5 51 63 41",
             "from": "Paul",
             "text": "How was the trip?"
           },
@@ -774,20 +781,13 @@
         {
           "requests": [
             {
-              "code": "circlepost.authentication_failed",
-              "member": "Unknown",
-              "request": "Activate",
-              "status": 401,
-              "times": 2
-            },
-            {
               "member": "Peter",
               "request": "Create",
               "status": 201,
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -799,13 +799,13 @@
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -822,7 +822,7 @@
         {
           "message": {
             "bytes": 351,
-            "end": "02 be c0 4a 38 14 9a a9 1e 21 be 72 9a c1 c3 5b",
+            "end": "3d f2 0d a2 c8 b8 35 91 93 98 0e b7 55 f9 34 8b",
             "from": "Peter",
             "text": "The key is under the pot."
           },
@@ -886,7 +886,7 @@
               "member": "Unknown",
               "request": "Activate",
               "status": 401,
-              "times": 2
+              "times": 1
             },
             {
               "member": "Peter",
@@ -895,13 +895,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Mary",
               "request": "Activate",
               "status": 202,
               "times": 1
             },
             {
-              "member": "Mary",
+              "member": "Peter",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -913,13 +913,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Mary",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Mary",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -930,7 +930,7 @@
         {
           "message": {
             "bytes": 342,
-            "end": "5b d2 93 ba 9d 52 14 a1 57 c9 ec e0 a9 df 46 53",
+            "end": "47 b5 22 05 2d 0a 6c af a7 bd 13 79 c9 91 1c 13",
             "from": "Paul",
             "text": "Page 12, please."
           },
@@ -976,7 +976,7 @@
         {
           "message": {
             "bytes": 338,
-            "end": "91 61 f3 77 61 c0 9c 1d bb 4d 77 3a 9b 10 66 45",
+            "end": "eb a1 a1 e8 ee 20 51 b4 f4 2e 62 d5 d1 90 07 71",
             "from": "Paul",
             "text": "And page 14."
           },
@@ -1004,7 +1004,7 @@
               "member": "Unknown",
               "request": "Activate",
               "status": 401,
-              "times": 2
+              "times": 1
             },
             {
               "member": "Peter",
@@ -1013,13 +1013,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 202,
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 202,
               "times": 1
@@ -1031,13 +1031,13 @@
               "times": 1
             },
             {
-              "member": "Peter",
+              "member": "Paul",
               "request": "Activate",
               "status": 200,
               "times": 1
             },
             {
-              "member": "Paul",
+              "member": "Peter",
               "request": "Activate",
               "status": 200,
               "times": 1
@@ -1048,7 +1048,7 @@
         {
           "message": {
             "bytes": 349,
-            "end": "be 30 87 41 e9 32 6c 4f e9 fa 7e 7f 23 97 f5 72",
+            "end": "24 57 f4 59 4b 94 34 fd ff c9 0d 89 ea 1f 2f 1b",
             "from": "Peter",
             "text": "That was the last task."
           },
