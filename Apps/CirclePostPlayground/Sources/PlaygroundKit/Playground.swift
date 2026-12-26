@@ -30,7 +30,7 @@ public final class Playground {
         // Any free port, so that Circle Monitor can run next to it.
         settings.port = 0
         settings.directory = directory.appendingPathComponent("server").path
-        server = MonitorModel(settings: settings)
+        server = MonitorModel(settings: settings, language: .english)
     }
 
     public func start(people count: Int = 4) async throws {
@@ -261,14 +261,7 @@ public final class Playground {
 
     /// Closes and opens the database of the server, as when it starts again.
     public func restartServer() async throws {
-        // The overview may read the database in the moment it is closed. That
-        // error looks like one of the restart (ThorFuchs/CirclePost-Server#16),
-        // so only one that comes back counts.
-        for _ in 1...3 {
-            server.lastError = nil
-            await server.restartStore()
-            if server.lastError == nil { return }
-        }
+        await server.restartStore()
         if let error = server.lastError { throw PlaygroundError.serverFailed(error) }
     }
 
@@ -278,7 +271,6 @@ public final class Playground {
     /// Moves the server and all people forward together. There is no way back,
     /// and no new Circle after it (`PlaygroundError.clockIsAhead`).
     public func advanceClock(by seconds: Int64) async throws {
-        server.lastError = nil
         await server.advanceClock(by: seconds)
         if let error = server.lastError { throw PlaygroundError.serverFailed(error) }
         clock.set(offset: server.clockOffset)

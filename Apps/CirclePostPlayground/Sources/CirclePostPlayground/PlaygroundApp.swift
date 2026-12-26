@@ -56,6 +56,18 @@ struct PlaygroundCommands: Commands {
     private var writers: [PersonChat] { (desk.circle?.chats ?? []).filter(\.canWrite) }
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button(language("About CirclePost Playground", de: "Über CirclePost Playground"), action: showAbout)
+        }
+        CommandGroup(replacing: .help) {
+            if let page = URL(string: "https://thorfuchs.github.io/CirclePost/playground/") {
+                Link(language("Playground on the Web", de: "Playground im Web"), destination: page)
+            }
+            // `swift run` starts a program without these files.
+            if let notices = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "txt") {
+                Button(language("Licences", de: "Lizenzen")) { NSWorkspace.shared.open(notices) }
+            }
+        }
         CommandGroup(replacing: .newItem) {
             Button(language("New Circle…", de: "Neuer Circle …")) { desk.isChoosingMembers = true }
                 .keyboardShortcut("n")
@@ -143,5 +155,16 @@ struct PlaygroundCommands: Commands {
             Button(language("Remove Last Person", de: "Letzte Person entfernen")) { desk.setPeople(playground.people.count - 1) }
                 .disabled(playground.people.count <= Roster.sizes.lowerBound)
         }
+    }
+
+    private func showAbout() {
+        let commit = Bundle.main.object(forInfoDictionaryKey: "CirclePostCommit") as? String
+        let note = language("Development preview. For local use, without any claim of conformance or security.",
+                            de: "Entwicklungsvorschau. Für lokale Nutzung, ohne Aussage zu Konformität oder Sicherheit.")
+        let credits = NSAttributedString(string: note + (commit.map { "\n\nCommit \($0)" } ?? ""), attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.labelColor,
+        ])
+        NSApplication.shared.orderFrontStandardAboutPanel(options: [.credits: credits])
+        NSApplication.shared.activate()
     }
 }
