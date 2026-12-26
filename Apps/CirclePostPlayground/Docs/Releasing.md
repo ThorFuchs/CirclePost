@@ -38,3 +38,10 @@ gh release create playground-0.1.0 --repo ThorFuchs/CirclePost --draft --prerele
 Before you publish the draft, download the image from it with a browser, on a Mac without Xcode and Rust. Drag the app to *Applications*, start it and run one scenario. Leave Gatekeeper on.
 
 Keep *Set as a pre-release*. After the release, link the download on the start page and in the README.
+
+CI starts the unsigned app on macOS 15, on Apple silicon and on Intel. It cannot check the signature, so do the download above by hand.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/about-dark.webp">
+  <img src="images/about-light.webp" width="284" alt="The About window: icon, version, Development preview and the commit">
+</picture>
