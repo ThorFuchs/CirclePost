@@ -200,7 +200,7 @@ private struct CircleRow: View {
             case .active: Text("\(circle.members.count)").inRow(.muted).monospacedDigit()
             }
         }
-        .help(circle.members.map(\.name).joined(separator: ", "))
+        .help(circle.name + ": " + circle.members.map(\.name).joined(separator: ", "))
     }
 }
 
