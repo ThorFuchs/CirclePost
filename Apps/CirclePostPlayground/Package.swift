@@ -3,18 +3,32 @@
 // two to eight participants in one process. Local development only, no
 // conformance claim.
 //
-// Run Scripts/bootstrap.sh first. It puts the SDK and the server at the
-// commits in pins.json into Dependencies/, with the SDK's Rust core as a
-// static library. The SDK has no published binary yet, and SwiftPM cannot
-// take a package from a subdirectory of a repository by URL. Once both are
-// solved, ordinary package dependencies replace this.
+// The server and the SDK come by URL. The Rust core inside the SDK is published
+// for Apple systems only, so Linux builds the SDK from its sources: run
+// Scripts/linux-sdk.sh there first. It uses the same commit.
 //
 // PlaygroundKit builds and is tested on Linux too. The app is macOS only.
 import PackageDescription
 
-let sdk = "Dependencies/CirclePost-SDK"
+// The state of the SDK and the server that this app uses. Linux and
+// Scripts/record-scenarios.sh read these two lines too.
+let sdkCommit = "9b524507b1f64a3c6e7055531d5a7f4335db61a7"
+let serverCommit = "274864fadfbf8b6a8c5792153d9d494b470bdf43"
+
 let crypto: Target.Dependency = .product(name: "Crypto", package: "swift-crypto")
 
+#if os(macOS)
+let core: Target.Dependency = .product(name: "CirclePost", package: "CirclePost-SDK")
+let chat: Target.Dependency = .product(name: "CirclePostChat", package: "CirclePost-SDK")
+let sdkPackage: [Package.Dependency] = [.package(url: "https://github.com/ThorFuchs/CirclePost-SDK.git", revision: sdkCommit)]
+var targets: [Target] = [
+    .executableTarget(name: "CirclePostPlayground", dependencies: ["PlaygroundKit"]),
+]
+#else
+let sdk = "Dependencies/CirclePost-SDK"
+let core: Target.Dependency = "CirclePost"
+let chat: Target.Dependency = "CircleChatKit"
+let sdkPackage: [Package.Dependency] = []
 var targets: [Target] = [
     // The SDK's own sources, as in rust/circlepost-ffi/swift-smoke.
     .systemLibrary(name: "circlepost_ffiFFI", path: "\(sdk)/rust/circlepost-ffi/swift-smoke/Sources/circlepost_ffiFFI"),
@@ -23,28 +37,25 @@ var targets: [Target] = [
         linkerSettings: [
             .unsafeFlags(["-L\(Context.packageDirectory)/Dependencies/lib"]),
             .linkedLibrary("circlepost_ffi"),
-            // On Apple the Rust core uses the SQLite of the system (SDK-D23).
-            .linkedLibrary("sqlite3", .when(platforms: [.macOS])),
         ]
     ),
     .target(name: "CircleChatKit", dependencies: ["CirclePost", crypto], path: "\(sdk)/Sources/CircleChatKit"),
-
+]
+#endif
+targets += [
     .target(
         name: "PlaygroundKit",
-        dependencies: ["CirclePost", "CircleChatKit", .product(name: "CircleMonitorKit", package: "monitor")]
+        dependencies: [core, chat, .product(name: "CircleMonitorKit", package: "CirclePost-Server")]
     ),
     .testTarget(name: "PlaygroundKitTests", dependencies: ["PlaygroundKit"]),
 ]
-#if os(macOS)
-targets.append(.executableTarget(name: "CirclePostPlayground", dependencies: ["PlaygroundKit"]))
-#endif
 
 let package = Package(
     name: "CirclePostPlayground",
     defaultLocalization: "en",
     platforms: [.macOS(.v15)],
-    dependencies: [
-        .package(path: "Dependencies/CirclePost-Server/monitor"),
+    dependencies: sdkPackage + [
+        .package(url: "https://github.com/ThorFuchs/CirclePost-Server.git", revision: serverCommit),
         .package(url: "https://github.com/apple/swift-crypto.git", "3.0.0" ..< "6.0.0"),
     ],
     targets: targets
