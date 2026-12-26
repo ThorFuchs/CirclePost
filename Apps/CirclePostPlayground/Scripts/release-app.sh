@@ -80,12 +80,7 @@ verify)
   trap 'hdiutil detach -quiet "$volume"' EXIT
   codesign --verify --strict --deep "$volume/$name.app"
   spctl --assess --type execute --verbose=2 "$volume/$name.app"
-  program="$volume/$name.app/Contents/MacOS/CirclePostPlayground"
-  lipo "$program" -verify_arch arm64 x86_64
-  # Only libraries of the system: nothing of this Mac may be needed elsewhere.
-  if otool -arch all -L "$program" | grep '^\s' | grep -vE '^\s+(/usr/lib/|/System/Library/)'; then
-    echo "The app needs the libraries above." >&2; exit 1
-  fi
+  "$root/Scripts/check-app.sh" "$volume/$name.app" arm64 x86_64
   echo "ready: $image, commit $(cat "$out/commit.txt")"
   ;;
 *) usage ;;

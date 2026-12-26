@@ -29,10 +29,32 @@ programs=()
 for arch in ${PLAYGROUND_ARCHS:-$(uname -m)}; do
   build=(swift build -c release --force-resolved-versions --package-path "$root" --scratch-path "$scratch" --arch "$arch" --product CirclePostPlayground)
   "${build[@]}"
-  programs+=("$("${build[@]}" --show-bin-path)/CirclePostPlayground")
+  # The next processor may build to the same place.
+  cp "$("${build[@]}" --show-bin-path)/CirclePostPlayground" "$work/$arch"
+  programs+=("$work/$arch")
 done
-lipo -create "${programs[@]}" -output "$app/Contents/MacOS/CirclePostPlayground"
-strip -x "$app/Contents/MacOS/CirclePostPlayground"
+program="$app/Contents/MacOS/CirclePostPlayground"
+lipo -create "${programs[@]}" -output "$program"
+strip -x "$program"
+
+# Older systems lack some libraries of Swift. Xcode has them, and the program
+# looks for them there. Take them along, and look in the app instead.
+# Newer systems keep using their own in /usr/lib/swift.
+frameworks="$app/Contents/Frameworks"
+folders="$(otool -l "$program" | awk '$1 == "path" && $2 ~ /^\// && $2 !~ /^\/usr\/lib\// {print $2}' | sort -u)"
+for library in $(otool -L "$program" | awk '$1 ~ /^@rpath\// {sub("@rpath/", "", $1); print $1}' | sort -u); do
+  found=""
+  while read -r folder; do
+    if [ -f "$folder/$library" ]; then found="$folder/$library"; fi
+  done <<<"$folders"
+  [ -n "$found" ] || { echo "$library is in none of: $folders" >&2; exit 1; }
+  mkdir -p "$frameworks"
+  cp "$found" "$frameworks/"
+done
+while read -r folder; do
+  if [ -n "$folder" ]; then install_name_tool -delete_rpath "$folder" "$program"; fi
+done <<<"$folders"
+if [ -d "$frameworks" ]; then install_name_tool -add_rpath @executable_path/../Frameworks "$program"; fi
 cp "$root/Resources/AppIcon.icns" "$app/Contents/Resources/"
 "$root/Scripts/notices.py" "$scratch/checkouts" "$app/Contents/Resources/THIRD-PARTY-NOTICES.txt"
 
@@ -60,15 +82,19 @@ cat > "$app/Contents/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
+sign=(codesign --force --sign "$identity")
 if [ "$identity" = "-" ]; then
-  codesign --force --sign - --timestamp=none "$app"
+  sign+=(--timestamp=none)
 else
   # Apple notarizes only programs with the hardened runtime and a timestamp.
-  codesign --force --sign "$identity" --options runtime --timestamp "$app"
+  sign+=(--options runtime --timestamp)
 fi
-codesign --verify --strict "$app"
+# From the inside out: the libraries first.
+if [ -d "$frameworks" ]; then "${sign[@]}" "$frameworks"/*; fi
+"${sign[@]}" "$app"
+codesign --verify --strict --deep "$app"
 
 mkdir -p "$out"
 rm -rf "${out:?}/$name.app"
 ditto "$app" "$out/$name.app"
-echo "built: $out/$name.app ($version, $commit, $(lipo -archs "$app/Contents/MacOS/CirclePostPlayground"), signed with $identity)"
+echo "built: $out/$name.app ($version, $commit, $(lipo -archs "$program"), signed with $identity)"

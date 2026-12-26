@@ -11,6 +11,14 @@
       }
     },
     {
+      "identity" : "circlepost-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/CirclePost-SDK.git",
+      "state" : {
+        "revision" : "9b524507b1f64a3c6e7055531d5a7f4335db61a7"
+      }
+    },
+    {
       "identity" : "circlepost-server",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/CirclePost-Server.git",
