@@ -45,7 +45,7 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     dependencies: packages + [
-        .package(url: "https://github.com/ThorFuchs/CirclePost-Server.git", revision: "274864fadfbf8b6a8c5792153d9d494b470bdf43"),
+        .package(url: "https://github.com/ThorFuchs/CirclePost-Server.git", exact: server),
         .package(url: "https://github.com/apple/swift-crypto.git", "3.0.0" ..< "6.0.0"),
     ],
     targets: system + [

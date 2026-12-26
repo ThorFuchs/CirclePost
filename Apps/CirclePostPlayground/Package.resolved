@@ -24,7 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ThorFuchs/CirclePost-Server.git",
       "state" : {
-        "revision" : "274864fadfbf8b6a8c5792153d9d494b470bdf43"
+        "revision" : "274864fadfbf8b6a8c5792153d9d494b470bdf43",
+        "version" : "0.1.0"
       }
     },
     {
