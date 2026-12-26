@@ -4,7 +4,7 @@ Read [Docs/Concept.md](Docs/Concept.md) and [Docs/Plan.md](Docs/Plan.md) first. 
 
 - **The server stays blind.** Never give it names or plaintext, and never change it to reveal more. Names come from the people in the app. Encrypted bytes are recorded where a person sends them.
 - **Nothing is faked.** Every number, log line and message comes from the running server and SDK. Only the hand-over of invitations stays inside the app instead of using a camera.
-- Protocol, SDK and server are changed in their own repositories. Here, only `pins.json` moves. `Dependencies/` is never edited or committed.
+- Protocol, SDK and server are changed in their own repositories. Here, only the versions in `Package.swift` move. `Dependencies/` is never edited or committed.
 - `PlaygroundKit` imports neither SwiftUI nor AppKit, and its tests pass on Linux.
 - Show an error in plain words where it happened. Never swallow one.
 - Listen on the loopback interface only. Data lives in a temporary directory and starts empty.

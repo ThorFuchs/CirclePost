@@ -72,9 +72,6 @@ public final class PlaygroundCircle: Identifiable {
         people[record.memberID] = person
         try await creator.device.hub.scanResponse(formationID: formationID, qrText: answer)
         try await handOver.deliver(among: members)
-        // Reading the status stores the origin in the record of the invited
-        // person (ThorFuchs/CirclePost-SDK#29).
-        _ = try await person.device.status(formationID)
         try await person.device.hub.consent(formationID: formationID)
         try await handOver.deliver(among: members)
     }

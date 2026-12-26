@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Builds CirclePost Playground as a double-clickable app with an ad-hoc
 # signature, for this Mac only: not notarized, not for distribution.
-# Run bootstrap.sh first.
 #
 #   Scripts/build-app.sh [output directory]   # default: build/
 #

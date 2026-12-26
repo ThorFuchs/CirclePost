@@ -32,7 +32,7 @@ Done when each scenario runs from the window and as a test on Linux.
 
 A signed and notarized app as a GitHub release, linked from the start page. Before that:
 
-- the SDK publishes its first binary, and the server gets a package that can be used by URL, so that `bootstrap.sh` can go;
-- the owner makes this repository public and approves signing and the release.
+- done: the app takes the SDK and the server as packages by version, and a Mac needs neither Rust nor a script;
+- open: the owner approves signing and the release.
 
 Done when the downloaded app starts on a Mac without Xcode, Rust or any other setup.

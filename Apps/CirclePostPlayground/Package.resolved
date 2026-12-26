@@ -1,5 +1,5 @@
 {
-  "originHash" : "a4f178f7f015b5c0381eb049c290f14a53974f21957ed94d4bb52d1f23f03751",
+  "originHash" : "236733e2223a51cfc3decbdcdf96b909835c87818dbddeb993d0c8792dd966ce",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -8,6 +8,23 @@
       "state" : {
         "revision" : "d60edb0b2dba4d9f39dce0405e109bd613c3f1e3",
         "version" : "1.37.1"
+      }
+    },
+    {
+      "identity" : "circlepost-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/CirclePost-SDK.git",
+      "state" : {
+        "revision" : "9b524507b1f64a3c6e7055531d5a7f4335db61a7",
+        "version" : "0.1.0"
+      }
+    },
+    {
+      "identity" : "circlepost-server",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ThorFuchs/CirclePost-Server.git",
+      "state" : {
+        "revision" : "274864fadfbf8b6a8c5792153d9d494b470bdf43"
       }
     },
     {

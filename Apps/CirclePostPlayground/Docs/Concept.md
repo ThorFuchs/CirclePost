@@ -67,12 +67,11 @@ Each runs step by step, explains every step in one sentence and leaves the app u
 
 ## What was tried
 
-On 24 December 2026 the first nine scenarios ran in one Linux process with the commits in `pins.json`, without a user interface and without changes to SDK or server. Forming and activating a Circle of eight took about 3.5 seconds, most of it waiting between polls.
+On 24 December 2026 the first nine scenarios ran in one Linux process with the commits of that day, without a user interface and without changes to SDK or server. Forming and activating a Circle of eight took about 3.5 seconds, most of it waiting between polls.
 
 Things to know when building:
 
-- `ChatDevice.activate` directly after joining fails with `invalidOrigin("")`. Read `status` of the invited device first, as `PlaygroundCircle.invite` does (ThorFuchs/CirclePost-SDK#29).
-- A message written offline is not sent again by itself, and `CircleChat` has no call for it. `PersonChat.sendAgain` uses the session below it (ThorFuchs/CirclePost-SDK#30).
+- A message written offline is not sent again by itself. `CircleChat.sendAgain` does it.
 - A person whose messages expired is blocked for good and does not see a later closure of the Circle.
 - Server and people need the same clock. `MonitorModel.advanceClock` moves the server, and the `clock` closures of `ChatDevice` and `CirclePostClient` must follow.
 - `MonitorModel` carries German error texts.

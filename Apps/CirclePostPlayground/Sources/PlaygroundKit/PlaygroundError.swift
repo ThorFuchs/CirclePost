@@ -15,7 +15,6 @@ public enum PlaygroundError: Error, Equatable {
     case activationTookTooLong
     case formationStopped(String)
     case circleNotActive
-    case messageCannotBeSentAgain
     case leavingUnconfirmed(String)
     /// The detail comes from the server and may be German.
     case serverFailed(String)
@@ -50,9 +49,6 @@ public enum PlaygroundError: Error, Equatable {
             Phrase("This Circle cannot be formed any more: \(reason)", de: "Dieser Circle kann nicht mehr gebildet werden: \(reason)")
         case .circleNotActive:
             Phrase("This Circle is not active yet.", de: "Dieser Circle ist noch nicht aktiv.")
-        case .messageCannotBeSentAgain:
-            Phrase("Only an own message that was not sent can be sent again.",
-                   de: "Nur eine eigene, nicht gesendete Nachricht kann erneut gesendet werden.")
         case let .leavingUnconfirmed(reason):
             Phrase("The server has not confirmed yet that this person left: \(reason). Try again.",
                    de: "Der Server hat das Verlassen noch nicht bestätigt: \(reason). Versuche es noch einmal.")
@@ -92,6 +88,9 @@ extension Phrase {
         case CircleSessionError.pendingRecord:
             Phrase("An earlier message is still on its way. Try again in a moment.",
                    de: "Eine frühere Nachricht ist noch unterwegs. Versuche es gleich noch einmal.")
+        case ChatDeviceError.unknownMessage:
+            Phrase("Only an own message that was not sent can be sent again.",
+                   de: "Nur eine eigene, nicht gesendete Nachricht kann erneut gesendet werden.")
         case ChatPayload.Error.empty:
             Phrase("The message is empty.", de: "Die Nachricht ist leer.")
         case ChatPayload.Error.tooLong:

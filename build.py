@@ -211,7 +211,7 @@ def main():
             case "Count": return fill(re.match(r"\{\{(.+?)\}\}", "{{count}}")).capitalize()
             case "app-commands": return app_commands()
             case "app-platform": return H(PLAYGROUND["platform"])
-            case "app-commit": return f'https://github.com/ThorFuchs/{value}/tree/{PLAYGROUND["commits"][value]}'
+            case "app-version": return f'https://github.com/ThorFuchs/{value}/tree/{PLAYGROUND["versions"][value]}'
             case "platform": return H(TOUR["platform"])
             case "duration": return f"{minutes} minutes"
             case "recorded": return f'https://github.com/ThorFuchs/{value}/tree/{TOUR["commits"][value]}'

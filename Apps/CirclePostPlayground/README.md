@@ -13,19 +13,18 @@ Development preview for local use. It makes no conformance or security claim.
 
 ## Build
 
-You need Swift 6.4 and Rust. The app itself needs macOS 15; `PlaygroundKit` and its tests also run on Linux.
+You need macOS 15 and Swift 6.4.
 
 ```bash
 git clone https://github.com/ThorFuchs/CirclePost.git
 cd CirclePost/Apps/CirclePostPlayground
-Scripts/bootstrap.sh
 swift test
 swift run CirclePostPlayground
 ```
 
 `Scripts/build-app.sh` builds a double-clickable app into `build/`. It is signed for this Mac only and not for passing on.
 
-`bootstrap.sh` fetches CirclePost-SDK and CirclePost-Server at the commits in [pins.json](pins.json) and builds the Rust core of the SDK. Run it again after changing a commit. On an exFAT volume add `--scratch-path` on the system volume to the `swift` commands.
+[Package.swift](Package.swift) names the versions of CirclePost-SDK and CirclePost-Server. `PlaygroundKit` and its tests also run on Linux. The package of the SDK has its Rust core only for Apple systems, so there you need Rust too: `Scripts/bootstrap.sh` fetches the sources of the same version and builds the core. Run it before `swift test`, and again after a change of the version. On an exFAT volume add `--scratch-path` on the system volume to the `swift` commands.
 
 ## Where things are
 
@@ -35,4 +34,4 @@ swift run CirclePostPlayground
 | `Sources/CirclePostPlayground` | The SwiftUI app |
 | `Tests/PlaygroundKitTests` | Tests with the real server and the real SDK |
 | `Scripts/record-scenarios.sh` | Records what the scenarios say, for the [tour on the website](https://thorfuchs.github.io/CirclePost/playground/) |
-| `Dependencies/` | Fetched and built by the script, never committed |
+| `Dependencies/` | On Linux: fetched and built by the script, never committed |
