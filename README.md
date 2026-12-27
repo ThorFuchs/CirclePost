@@ -28,8 +28,8 @@ A Mac app that runs the server and several people in one window. You write as ea
 |---|---|---|
 | [CirclePost-Spec](https://github.com/ThorFuchs/CirclePost-Spec) | The protocol. Its text decides. | [Protocol](https://thorfuchs.github.io/CirclePost-Spec/) |
 | [CirclePost-SDK](https://github.com/ThorFuchs/CirclePost-SDK) | The client side for Swift, Kotlin and Rust, with demo chats | [SDK](https://thorfuchs.github.io/CirclePost-SDK/) |
-| [CirclePost-Server](https://github.com/ThorFuchs/CirclePost-Server) | A server in Swift for local development, and Circle Monitor | [Server](https://thorfuchs.github.io/CirclePost-Server/) |
-| [CirclePost-Cloudflare](https://github.com/ThorFuchs/CirclePost-Cloudflare) | An example with Workers and Durable Objects | [Cloudflare](https://thorfuchs.github.io/CirclePost-Cloudflare/) |
+| [CirclePost-Server](https://github.com/ThorFuchs/CirclePost-Server) | A self-hosted server in Swift, and Circle Monitor | [Server](https://thorfuchs.github.io/CirclePost-Server/) |
+| [CirclePost-Cloudflare](https://github.com/ThorFuchs/CirclePost-Cloudflare) | A server on Cloudflare Workers and Durable Objects, with a setup page | [Cloudflare](https://thorfuchs.github.io/CirclePost-Cloudflare/) |
 | **CirclePost** (this repository) | The start page, the Playground, and the frame that all sites share | [Start page](https://thorfuchs.github.io/CirclePost/) |
 
 ## In this repository
@@ -52,4 +52,10 @@ python3 -m http.server 8000 --directory /tmp/circlepost
 
 Then open <http://localhost:8000/CirclePost/>. `frame/browser-check.cjs` tries the pages in Chromium and needs Playwright; its first lines show how to call it.
 
-Licensed under the [Apache License 2.0](LICENSE).
+## Contribute
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to report something and which checks a change needs, the [changelog](CHANGELOG.md) what has changed. Weaknesses in security are [reported privately](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE)
