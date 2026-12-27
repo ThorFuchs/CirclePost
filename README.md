@@ -20,7 +20,7 @@ CirclePost is in development. There is no supported release and no conformance o
 </picture>
 </a>
 
-A Mac app that runs the server and several people in one window. You write as each of them and see next to the chats what the server receives. Guided scenarios show one property at a time. [Walk through them on the website](https://thorfuchs.github.io/CirclePost/playground/#scenarios) or [build the app](Apps/CirclePostPlayground/README.md#build).
+A Mac app that runs the server and several people in one window. You write as each of them and see next to the chats what the server receives. Guided scenarios show one property at a time. [Walk through them on the website](https://thorfuchs.github.io/CirclePost/playground/#scenarios) or [download the app](https://github.com/ThorFuchs/CirclePost/releases/tag/playground-0.1.0) for macOS 15 or later. It is a development preview.
 
 ## The parts of CirclePost
 

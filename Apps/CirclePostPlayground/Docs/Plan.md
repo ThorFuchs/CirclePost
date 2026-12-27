@@ -8,7 +8,7 @@ One pull request per step, in this order.
 | 1 | Core without a window | Done |
 | 2 | Chat windows and server view | Done |
 | 3 | Scenarios | Done |
-| 4 | Download | Prepared, the owner signs and publishes |
+| 4 | Download | Done |
 
 ## 1. Core
 
