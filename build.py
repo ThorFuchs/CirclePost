@@ -229,8 +229,7 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{meta["title"]}</title>
-<meta name="description" content="{meta["description"]}">
+{frame.head("home", directory, html.unescape(meta["title"]), html.unescape(meta["description"]))}
 <meta name="color-scheme" content="light dark">
 <meta name="circlepost:commit" content="{commit}">
 <link rel="icon" href="{root}icon.svg" type="image/svg+xml">
@@ -252,6 +251,7 @@ def main():
     steps.check()
     for name in ("site.css", "site.js", "icon.svg"):
         shutil.copy(ROOT / "frame" / name, out / name)
+    shutil.copy(ROOT / "pages/social.png", out / "social.png")
     shutil.copy(ROOT / "recordings/tour.json", out / "tour/tour.json")
     shutil.copy(ROOT / "recordings/playground.json", out / "playground/recording.json")
     (out / "images").mkdir()
