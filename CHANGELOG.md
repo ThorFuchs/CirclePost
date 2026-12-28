@@ -6,6 +6,7 @@ This repository holds two things. The website is published from every commit on 
 
 - Links to a page now show a title, a description and a picture in chats and social networks.
 - The note "Development preview" is part of a landmark, so screen readers find it.
+- The tour links to the finished command line tool, so that nobody needs Rust for it.
 
 ## Playground 0.1.0 (2026-12-27)
 
